@@ -24,7 +24,7 @@
 // BANNED   look.md 12 tells; no sky / horizon; no saturated greens; no white, no black
 // QA       one still per world (?p=0..5), a mid-glide frame, a phone-sized frame
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { layeredCard, boxFold, prismFold } from 'papercraft/lib/paperkit-3d.js';
+import { layeredCard, boxFold, prismFold, makeCard } from 'papercraft/lib/paperkit-3d.js';
 import { createLife } from 'papercraft/lib/paper-life.js';
 import { createHarness, MOODS } from './harness.js';
 
@@ -205,7 +205,10 @@ const faceYaw = (o) => { if (o.yaw !== undefined && o.yaw !== null) return o.yaw
 const put = (pts, paint, o = {}) => { const h = H.popup(pts, paint, { res: RES, ...o, yaw: faceYaw(o) }); ZONES[ZI].hinges.push(h); if (o.landmark) ZONES[ZI].landmarks.push(h); return h; };
 const putNode = (node, o) => put(null, null, { node, ...o });
 const putStack = (hs, landmark = false) => { ZONES[ZI].hinges.push(...hs); if (landmark) ZONES[ZI].landmarks.push(hs[hs.length - 1]); return hs; };
-const LIFE = { flowers: [], chimneys: [], drones: [] };
+const LIFE = { flowers: [], chimneys: [], drones: [], spin: [], movers: [] };
+export const FX = {};   // each world's signature piece and its animation state
+// a part built from cards (a hand, a clock): one printed card, placed in its parent node
+const part = ([pts, paint], seed, o = {}) => makeCard(pts, { paint, paper: H.paper, seed, thickness: 0.07, edgeWidth: 0.06, pxPerUnit: 48, back: 'mirror', folds: o.folds ?? ['bottom'] });
 
 // a group: 3-6 DIFFERENT pieces tight together, biggest at the back
 function group(x, z, makers, size = 1) {
@@ -257,6 +260,27 @@ function world0() {
   const dog = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#c98a4a'); D.rect(g, -0.6, 0, 0.15, 0.5); D.rect(g, 0.4, 0, 0.15, 0.5); D.ell(g, 0, 0.6, 0.7, 0.25); D.ell(g, 0.7, 0.85, 0.25, 0.22); D.poly(g, [[-0.6, 0.65], [-1.0, 1.0], [-0.65, 0.75]]); g.fillStyle = ink('#8a5a2e'); D.poly(g, [[0.6, 1.0], [0.75, 1.25], [0.85, 1.0]]); g.fillStyle = ink('#f0dcc0', 'print'); D.ell(g, 0.1, 0.5, 0.35, 0.1); g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.78, 0.9, 0.04, 0.04); }, { w: 2.2, h: 1.4, name: 'dog' });
   const tulsi = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#c9734a'); D.rect(g, -0.5, 0, 1.0, 0.9, 0.1); g.fillStyle = ink('#e9c79a', 'print'); D.rect(g, -0.5, 0.65, 1.0, 0.12); g.fillStyle = ink('#5f7f46'); D.ell(g, 0, 1.3, 0.55, 0.5); g.fillStyle = ink('#8c9a52'); D.ell(g, -0.2, 1.5, 0.25, 0.22); D.ell(g, 0.25, 1.2, 0.22, 0.2); }, { w: 1.3, h: 1.9, name: 'tulsi' });
   const shrine = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#e9d6b0'); D.rect(g, -0.8, 0, 1.6, 1.6); g.fillStyle = ink('#c8452d'); D.poly(g, [[-1, 1.6], [1, 1.6], [0, 2.9]]); g.fillStyle = ink('#3b2618'); D.rect(g, -0.35, 0, 0.7, 1.1, 0.3); g.fillStyle = ink('#e3a53a', 'print'); for (let i = 0; i < 7; i++) D.ell(g, -0.75 + i * 0.25, 1.5 - Math.sin(i / 6 * Math.PI) * 0.3, 0.1, 0.1); g.fillStyle = ink('#ffc45a', 'print'); D.ell(g, 0, 0.5, 0.12, 0.18); }, { w: 2.2, h: 3, name: 'shrine' });
+  // SIGNATURE: Arya on his bobber, riding the trail through the lane (a side-view card, turned along the trail)
+  const bobber = P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#2e2620'); D.ell(g, -1.55, 0.58, 0.58, 0.58); D.ell(g, 1.65, 0.58, 0.58, 0.58);                       // tyres
+    g.fillStyle = ink('#3a3430'); D.poly(g, [[-1.5, 0.6], [1.65, 0.6], [1.15, 1.65], [0.95, 1.7], [-0.5, 1.2]]);            // frame
+    g.fillStyle = ink('#8a8f94'); D.rect(g, -0.45, 0.45, 1.05, 0.72, 0.12);                                                    // engine
+    g.fillStyle = ink('#c9ccd0'); D.rect(g, -1.85, 0.4, 1.75, 0.14, 0.06);                                                      // pipe
+    g.fillStyle = ink('#3a3430'); D.poly(g, [[-2.15, 0.85], [-1.55, 1.25], [-0.95, 0.85], [-1.0, 0.95], [-1.55, 1.12], [-2.1, 0.95]]);  // rear fender
+    g.fillStyle = ink('#b9563a'); D.ell(g, 0.45, 1.5, 0.7, 0.3);                                                               // fat tank
+    g.fillStyle = ink('#5a3420'); D.rect(g, -0.85, 1.32, 0.75, 0.2, 0.08);                                                      // solo seat
+    g.fillStyle = ink('#3a3430'); D.poly(g, [[1.0, 1.55], [1.15, 1.6], [1.72, 0.6], [1.58, 0.56]]); D.rect(g, 0.82, 1.95, 0.5, 0.1, 0.04); D.poly(g, [[0.98, 1.6], [1.1, 1.6], [1.08, 2.0], [0.96, 2.0]]);
+    g.fillStyle = ink('#3d5a7a'); D.poly(g, [[-0.75, 1.5], [0.35, 1.38], [0.48, 0.65], [0.28, 0.6], [0.14, 1.15], [-0.6, 1.25]]);  // jeans
+    g.fillStyle = ink('#4a2e1e'); D.rect(g, 0.15, 0.48, 0.42, 0.2, 0.05);                                                      // boot
+    g.fillStyle = ink('#3b2a22'); D.poly(g, [[-0.8, 1.4], [-0.15, 1.4], [0.15, 2.55], [-0.55, 2.6]]);                         // leather jacket
+    g.fillStyle = ink('#3b2a22'); D.poly(g, [[-0.1, 2.35], [0.95, 1.98], [0.92, 1.88], [-0.25, 2.15]]);                        // arm to the bars
+    g.fillStyle = ink('#f1d9b8'); D.ell(g, -0.12, 2.82, 0.27, 0.27);                                                           // face
+    g.fillStyle = ink('#efe3c6'); D.poly(g, [[-0.46, 2.78], [-0.4, 3.12], [-0.05, 3.2], [0.2, 3.02], [0.12, 2.92], [-0.3, 2.95], [-0.32, 2.7]]);  // open-face helmet
+    g.fillStyle = ink('#b9563a', 'print'); D.rect(g, -0.42, 3.0, 0.5, 0.06); D.rect(g, 0.0, 1.47, 0.85, 0.07);               // helmet + tank stripes
+    g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.03, 2.85, 0.035, 0.035); g.fillStyle = ink('#c9ccd0', 'print'); D.ell(g, -1.55, 0.58, 0.24, 0.24); D.ell(g, 1.65, 0.58, 0.24, 0.24);
+    g.fillStyle = ink('#ffc45a', 'print'); D.ell(g, 1.3, 1.72, 0.1, 0.09);
+  }, { w: 4.8, h: 3.4, name: 'bobber' });
+  FX.rider = { h: put(...bobber, { x: cx - 30, z: trailZ(cx - 30), yaw: 0, scale: 1.2, landmark: true }), x0: cx - 34, span: 64 };
   put(...scooter, { x: cx + 11, z: -9.5, yaw: 0.2, scale: 1.2 }); mark(cx + 11, -9.5, 1.6);
   put(...dog, { x: cx - 4.5, z: -4.5, yaw: 0.3, scale: 1.1 }); mark(cx - 4.5, -4.5, 1.2);
   { const x = cx + 26, z = -9; put(...shrine, { x, z, scale: 1.3, landmark: true }); mark(x, z, 2.2); put(...tulsi, { x: x - 2, z: z + 1, scale: 1 }); }
@@ -295,6 +319,14 @@ function world1() {
     g.fillStyle = ink('#c8452d'); D.rect(g, -0.55, h - 0.2, 1.1, 0.7, 0.12); g.fillStyle = ink('#f4e8cc'); D.ell(g, 0.55, h + 0.15, 0.38, 0.3); g.fillStyle = ink('#3f6fa0'); D.rect(g, -0.9, h + 0.42, 1.8, 0.14); D.poly(g, [[-0.9, h + 0.55], [0.9, h + 0.67], [0.5, h + 1.2], [-0.5, h + 1.2]]);
     g.fillStyle = ink('#ffc45a', 'print'); D.ell(g, 0, h + 0.15, 0.16, 0.16); }, { w: 2.2, h: h + 1.4, name: 'mast' });
   for (const [x, z, h] of [[LAKE.x - 6, -6.5, 7.5], [LAKE.x + 12, -8.5, 6], [cx - 10, -21, 6.5]]) { put(...mast(h), { x, z, cross: true, landmark: true, solid: 0.6 }); mark(x, z, 2.2); H.lamp(x, h + 0.2, z, 0.5, 6); }
+  // SIGNATURE: a paper satellite on a wire over the lake (the Sentinel feed the agents read), slowly turning
+  const sat = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#6a6e72'); D.rect(g, -0.05, 0, 0.1, 9.2);
+    g.fillStyle = ink('#c9a24a'); D.rect(g, -0.55, 9.0, 1.1, 1.0, 0.08); g.fillStyle = ink('#6a6e72'); D.rect(g, -2.4, 9.42, 4.8, 0.12);
+    g.fillStyle = ink('#3f6fa0'); D.rect(g, -2.6, 9.15, 1.8, 0.7, 0.04); D.rect(g, 0.8, 9.15, 1.8, 0.7, 0.04);
+    g.fillStyle = ink('#9fc0d8', 'print'); for (const x0 of [-2.5, 0.9]) for (let k = 0; k < 4; k++) D.rect(g, x0 + k * 0.42, 9.2, 0.04, 0.6);
+    g.fillStyle = ink('#efe3c6'); D.ell(g, 0, 10.25, 0.4, 0.22); D.rect(g, -0.04, 10.0, 0.08, 0.3);
+    g.fillStyle = ink('#8a6a2a', 'print'); D.rect(g, -0.5, 9.3, 1.0, 0.06); D.rect(g, -0.5, 9.6, 1.0, 0.06); }, { w: 5.4, h: 10.6, name: 'satellite' });
+  { const x = LAKE.x + 3, z = -8.5; FX.sat = put(...sat, { x, z, yaw: 0, landmark: true }); FX.sat.y0 = 0; }
   // the village downstream: gabled houses with slate-blue roofs, a stupa, prayer flags between them
   const homes = [[cx - 18, -6, 0.3], [cx - 23, -1, 0.1], [cx - 13, 0.5, -0.2]];
   homes.forEach(([x, z, yaw], k) => { const node = boxFold({ w: 4.6, d: 3.6, wallH: 3, roofH: 2.2, paper: H.paper, seed: 610 + k, print: H.cardOpts(x, z, 1, null, RES),
@@ -330,9 +362,24 @@ function world2() {
   const pads = [[6, -4], [16, -10], [-2, -14]];
   pads.forEach(([dx, dz], k) => { const x = cx + dx, z = dz; mark(x, z, 3.2);
     const h = put(...drone, { x, z, scale: 1.25, landmark: k < 2 }); LIFE.drones.push({ h, x, z, k, base: k === 2 ? 0 : 2.6 + k * 0.8 }); });
+  // SIGNATURE: Samvad, the robotic hand that signs: a palm on a servo base, five fingers on their own pivots
+  { const hand = new H.THREE.Group(), steel = '#9aa0a6', red = '#b9563a';
+    const base = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#4a4e52'); D.rect(g, -1.4, 0, 2.8, 0.9, 0.1); g.fillStyle = ink(red); D.rect(g, -1.2, 0.2, 2.4, 0.5, 0.06); g.fillStyle = ink('#3b2618'); D.rect(g, -0.55, 0.85, 1.1, 1.0, 0.1);
+      g.fillStyle = ink('#efe3c6', 'print'); for (let i = 0; i < 5; i++) D.ell(g, -0.9 + i * 0.45, 0.45, 0.08, 0.08); }, { w: 3, h: 1.9, name: 'hand base' });
+    const palm = P2.drawnPiece((g, ink) => { g.fillStyle = ink(steel); D.rect(g, -1.25, 0, 2.5, 2.4, 0.35); g.fillStyle = ink(sh(steel, -0.18)); D.rect(g, -0.95, 0.35, 1.9, 1.4, 0.2);
+      g.fillStyle = ink('#3b2618', 'print'); for (const [x, y] of [[-1.0, 2.15], [1.0, 2.15], [-1.0, 0.25], [1.0, 0.25]]) D.ell(g, x, y, 0.07, 0.07); g.fillStyle = ink(red, 'print'); D.rect(g, -0.6, 1.0, 1.2, 0.14); }, { w: 2.7, h: 2.5, name: 'palm' });
+    const finger = (L, k) => P2.drawnPiece((g, ink) => { g.fillStyle = ink(steel); D.rect(g, -0.24, 0, 0.48, L, 0.22); g.fillStyle = ink(red); D.rect(g, -0.26, L * 0.45, 0.52, 0.18, 0.06); g.fillStyle = ink(sh(steel, -0.25), 'print'); D.rect(g, -0.18, L * 0.8, 0.36, 0.06); }, { w: 0.6, h: L + 0.05, name: 'finger ' + k });
+    const b = part(base, 1201); hand.add(b);
+    const pm = part(palm, 1202); pm.position.y = 1.8; pm.position.z = 0.02; hand.add(pm);
+    const pivots = [[-1.32, 0.95, 1.4, 0.55], [-0.84, 2.35, 1.9, 0], [-0.28, 2.4, 2.2, 0], [0.28, 2.35, 2.0, 0], [0.84, 2.25, 1.6, 0]].map(([x, y, L, rz], k) => {
+      const pv = new H.THREE.Group(); pv.position.set(x, 1.8 + y, 0.07); pv.rotation.z = rz; hand.add(pv);
+      const f = part(finger(L, k), 1210 + k); pv.add(f); return pv; });
+    hand.scale.setScalar(1.7);
+    const x = cx + 13, z = trailZ(cx + 13) - 4.2;
+    FX.hand = { h: putNode(hand, { height: 9, x, z, yaw: -0.15, landmark: true, solid: 1.6 }), fingers: pivots, bend: [0, 0, 0, 0, 0], t: 0 }; mark(x, z, 3.2); }
   // a gate course: hi-vis arches
   const gate = P2.drawnPiece((g, ink) => { g.fillStyle = ink(c.hivis); D.rect(g, -1.7, 0, 0.3, 3); D.rect(g, 1.4, 0, 0.3, 3); D.rect(g, -1.7, 2.7, 3.4, 0.35); g.fillStyle = ink('#f2efe6', 'print'); for (const y of [0.5, 1.4, 2.2]) { D.rect(g, -1.7, y, 0.3, 0.25); D.rect(g, 1.4, y, 0.3, 0.25); } }, { w: 3.6, h: 3.2, name: 'gate' });
-  for (const [dx, dz, yaw] of [[22, -2, -0.2], [27, -12, 0.1], [11, -20, 0.3]]) { const x = cx + dx; put(...gate, { x, z: dz, yaw, scale: 1.2, landmark: dx === 22 }); mark(x, dz, 2.4); }
+  for (const [dx, dz, yaw] of [[24, -6, -0.2], [28, -14, 0.1], [11, -20, 0.3]]) { const x = cx + dx; put(...gate, { x, z: dz, yaw, scale: 1.2, landmark: dx === 22 }); mark(x, dz, 2.4); }
   // the ground station: a tent (crossed) over a table with a laptop and a Raspberry Pi
   const tent = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#8a8070'); D.rect(g, -1.9, 0, 0.12, 2.4); D.rect(g, 1.8, 0, 0.12, 2.4); g.fillStyle = ink(c.tent); D.poly(g, [[-2.3, 2.3], [2.3, 2.3], [0, 3.5]]); g.fillStyle = ink('#c8452d', 'print'); for (let i = 0; i < 6; i++) D.poly(g, [[-2.3 + i * 0.8, 2.3], [-1.9 + i * 0.8, 2.3], [-2.1 + i * 0.8, 2.0]]); }, { w: 4.8, h: 3.6, name: 'tent' });
   const desk = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#8a5634'); D.rect(g, -1.4, 0, 0.12, 1.0); D.rect(g, 1.28, 0, 0.12, 1.0); D.rect(g, -1.5, 0.95, 3.0, 0.15); g.fillStyle = ink('#3a3e42'); D.poly(g, [[-1.0, 1.1], [0.1, 1.1], [0.0, 1.85], [-0.9, 1.85]]); g.fillStyle = ink('#7fb3c0', 'print'); D.rect(g, -0.85, 1.2, 0.8, 0.55); g.fillStyle = ink('#4f8a4a'); D.rect(g, 0.4, 1.1, 0.7, 0.35, 0.05); g.fillStyle = ink('#e3b23a', 'print'); D.rect(g, 0.5, 1.2, 0.2, 0.15); }, { w: 3.2, h: 2.0, name: 'ground station' });
@@ -361,7 +408,7 @@ function world3() {
     g.fillStyle = ink('#f2e8c8', 'print'); for (let y = 0.6; y < 12.4; y += 1) D.poly(g, [[-0.3, y], [0.3, y + 0.6], [0.3, y + 0.72], [-0.3, y + 0.12]]); for (let x = -5.6; x < 6.6; x += 1) D.poly(g, [[x, 12.7], [x + 0.6, 13.2], [x + 0.72, 13.2], [x + 0.12, 12.7]]);
     g.fillStyle = ink(c.concrete); D.rect(g, -6, 11.3, 1.8, 1.3, 0.1); g.fillStyle = ink('#4a4e52'); D.rect(g, -0.9, 11.7, 1.8, 1.0, 0.1); g.fillStyle = ink('#9fc0d0', 'print'); D.rect(g, -0.6, 11.9, 1.0, 0.6);
     g.fillStyle = ink('#3a3e42'); D.rect(g, 5.3, 8.4, 0.06, 4.2); g.fillStyle = ink(c.red); D.rect(g, 4.0, 7.9, 2.8, 0.5); }, { w: 14.4, h: 15.2, name: 'crane' });
-  { const x = cx + 21, z = -3; put(...crane, { x, z, cross: true, landmark: true, solid: 1 }); mark(x, z, 3); }
+  { const x = cx + 9, z = -15; FX.crane = put(...crane, { x, z, cross: true, yaw: 0.45, landmark: true, solid: 1 }); FX.crane.yaw0 = 0.45; mark(x, z, 3); }
   // the building rising on the plan: a concrete frame (a prism with an open print) and a finished wing
   { const x = cx + 17, z = -12.5;
     const frame = prismFold(rectFoot(7, 6), { h: 7.5, roof: 'flat', paper: H.paper, seed: 701, print: H.cardOpts(x, z, 1, null, RES),
@@ -414,12 +461,20 @@ function world4() {
     g.fillStyle = ink(trailer); D.rect(g, -4.2, 0.7, 6.0, 2.9, 0.08); g.fillStyle = ink(sh(trailer, -0.18), 'print'); for (let i = 1; i < 8; i++) D.rect(g, -4.2 + i * 0.75, 0.8, 0.06, 2.7);
     g.fillStyle = ink('#4a4e52'); D.rect(g, 1.6, 0.55, 2.6, 0.3, 0.05); g.fillStyle = ink(cab); D.poly(g, [[2.0, 0.7], [4.3, 0.7], [4.3, 2.1], [3.8, 3.0], [2.0, 3.0]]); g.fillStyle = ink('#9fc0d0', 'print'); D.poly(g, [[3.1, 2.1], [4.1, 2.1], [3.7, 2.8], [3.1, 2.8]]);
     g.fillStyle = ink('#f2efe6', 'print'); D.rect(g, 2.2, 1.0, 1.6, 0.12); g.fillStyle = ink('#6a6e72', 'print'); for (const x of [-3.4, -2.5, 1.6, 2.6, 3.4]) D.ell(g, x, 0.42, 0.16, 0.16); }, { w: 8.9, h: 3.7, name: 'truck' });
-  [[cx + 4, -12.5, c.cabs[0], '#e9e2cc', 0.0, true], [cx + 15, -12.2, c.cabs[1], c.blue, 0.05, false], [cx - 8, -6, c.cabs[2], '#d9a441', -0.35, false]].forEach(([x, z, cab, tr, yaw, lm]) => { put(...truck(cab, tr), { x, z, yaw, landmark: lm, solid: 2.5 }); mark(x, z, 4.6); });
-  // the dock clock: a big clock face on a post, the hands at the wait so far
-  const clock = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#4a4e52'); D.rect(g, -0.12, 0, 0.24, 3.4); g.fillStyle = ink(c.blue); D.ell(g, 0, 4.4, 1.25, 1.25); g.fillStyle = ink('#f4ecd8'); D.ell(g, 0, 4.4, 1.0, 1.0);
-    g.fillStyle = ink('#3b2618', 'print'); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; D.ell(g, Math.sin(a) * 0.82, 4.4 + Math.cos(a) * 0.82, 0.05, 0.05); } D.poly(g, [[-0.05, 4.4], [0.05, 4.4], [0.05, 5.15], [-0.05, 5.15]]); D.poly(g, [[0, 4.35], [0.55, 4.05], [0.58, 4.12], [0, 4.45]]);
-    g.fillStyle = ink(c.red, 'print'); D.poly(g, [[0, 4.4], [0.7, 4.75], [0.68, 4.8], [-0.02, 4.45]]); }, { w: 2.7, h: 5.8, name: 'dock clock' });
-  { const x = cx - 2, z = -15; put(...clock, { x, z, scale: 1.2, landmark: true, solid: 0.6 }); mark(x, z, 2); }
+  FX.trucks = [];
+  [[cx + 4, -12.5, c.cabs[0], '#e9e2cc', 0.0, true, 0], [cx + 15, -12.2, c.cabs[1], c.blue, 0.05, false, 0.9], [cx - 8, -6, c.cabs[2], '#d9a441', -0.35, false, 1.8]].forEach(([x, z, cab, tr, yaw, lm, lag]) => {
+    const h = put(...truck(cab, tr), { x, z, yaw, landmark: lm, solid: 2.5 }); mark(x, z, 4.6); FX.trucks.push({ h, x, z, yaw, lag }); });
+  // SIGNATURE: the dock clock, a face on a post with two hands that really turn (the wait being measured)
+  { const clock = new H.THREE.Group();
+    const face = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#4a4e52'); D.rect(g, -0.14, 0, 0.28, 3.6); g.fillStyle = ink(c.blue); D.ell(g, 0, 4.6, 1.45, 1.45); g.fillStyle = ink('#f4ecd8'); D.ell(g, 0, 4.6, 1.18, 1.18);
+      g.fillStyle = ink('#3b2618', 'print'); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; D.ell(g, Math.sin(a) * 0.98, 4.6 + Math.cos(a) * 0.98, i % 3 ? 0.05 : 0.09, i % 3 ? 0.05 : 0.09); }
+      g.fillStyle = ink(c.red, 'print'); D.ell(g, 0, 4.6, 0.08, 0.08); }, { w: 3.1, h: 6.2, name: 'dock clock' });
+    const handPiece = (L, w, col, name) => P2.drawnPiece((g, ink) => { g.fillStyle = ink(col); D.rect(g, -w / 2, -0.15, w, L + 0.15, w / 2); }, { w: w + 0.1, h: L + 0.3, name });
+    clock.add(part(face, 1301));
+    const mk = (L, w, col, z, seed) => { const pv = new H.THREE.Group(); pv.position.set(0, 4.6, z); clock.add(pv); const m = part(handPiece(L, w, col, 'hand'), seed, { folds: [] }); m.position.y = -0.15; pv.add(m); return pv; };
+    const hourH = mk(0.62, 0.16, '#3b2618', 0.08, 1302), minH = mk(0.92, 0.1, c.red, 0.15, 1303);
+    clock.scale.setScalar(1.2);
+    const x = cx - 2, z = -15; FX.clock = { h: putNode(clock, { height: 7.4, x, z, yaw: 0.05, landmark: true, solid: 0.6 }), hourH, minH }; mark(x, z, 2.2); }
   // shipping containers: folded boxes in three paints, ribbed
   const ribbed = (col) => (P) => { base(col, 0.08)(P); P.marks('stripe', { color: sh(col, -0.22), alpha: 0.5, size: 0.06 }); P.layer((g) => { const { box } = P; g.fillRect(box.x0 - 1, box.y1 - box.h * 0.1, box.w + 2, box.h * 0.1); g.fillRect(box.x0 - 1, box.y0, box.w + 2, box.h * 0.08); }, sh(col, -0.25), { depth: 0.5 }); shadeIn(P, col); };
   [[cx + 26, -6, 0.5, c.boxes[0]], [cx + 28, -1, 0.4, c.boxes[1]], [cx - 16, -15, -0.2, c.boxes[2]], [cx - 20, -10, -0.1, c.boxes[0]]].forEach(([x, z, yaw, col], k) => {
@@ -525,10 +580,28 @@ export const lives = [];
   lives.push({ life: fly4, zone: 4 });
   const fire = createLife({ scene: H.scene, camera: H.camera, heroHeight: 3.6, seed: 61 });
   fire.flyers({ count: 14, glow: 1, colors: ['#ffd27a'], size: 0.12, roam: 3, anchors: [[CX(5) - 4, 2], [CX(5) + 8, -6], [CX(5) - 12, -4], [CX(5) + 20, 0]], day: 1, night: 1 });
+  fire.flock({ size: 3, height: 4.2, colors: ['#f4ead6', '#efe0c2'], cut: [[0, 0.16], [1, 0.02], [0.9, -0.02], [0, -0.06]], flap: 0.6, wing: 0.55, every: 5, cross: 11, gap: 1.8, night: 1 });
   lives.push({ life: fire, zone: 5 });
 }
 // drones hover over their pads once the field has risen (the shadow on the pad gives the height away)
 { let lift = 0; H.onStep((t, dt) => { lift += ((ZONES[2].open ? 1 : 0) - lift) * Math.min(1, dt * 1.2);
   for (const d of LIFE.drones) d.h.group.position.y = (d.y0 ??= d.h.group.position.y) + lift * (d.base + Math.sin(t * 1.4 + d.k * 2.1) * 0.25 * (d.base ? 1 : 0)); });
   H.onRestart(() => { lift = 0; }); }
+// the signature pieces move on the harness clock (so every capture repeats): each runs while its world stands
+{ let rideT = 0, drive = 0; const LETTERS = [[0, 1, 1, 1, 1], [1, 0, 0, 1, 1], [1, 1, 1, 0, 1], [0, 0, 0, 0, 0], [1, 0, 1, 1, 1], [0, 0, 0, 1, 1], [1, 1, 1, 1, 1]];
+  const up = (i, f) => ZONES[i].open && f && f.h ? f.h.p > 0.85 : false;
+  H.onStep((t, dt) => {
+    const R = FX.rider; if (R && up(0, R)) { rideT += dt; const x = R.x0 + ((rideT * 3.1) % R.span), z = trailZ(x) + 0.7, s = trailZ(x + 0.5) - trailZ(x - 0.5);
+      R.y0 ??= R.h.group.position.y; R.h.group.position.set(x, R.y0 + Math.abs(Math.sin(rideT * 9)) * 0.035, z); R.h.group.rotation.y = -Math.atan(s); }
+    if (FX.sat && ZONES[1].open) FX.sat.group.rotation.y = Math.sin(t * 0.22) * 0.7;
+    const Hd = FX.hand; if (Hd && up(2, Hd)) { Hd.t += dt; const L = LETTERS[Math.floor(Hd.t / 1.4) % LETTERS.length];
+      Hd.fingers.forEach((pv, k) => { Hd.bend[k] += (L[k] - Hd.bend[k]) * Math.min(1, dt * 7); pv.rotation.x = Hd.bend[k] * (k ? 1.45 : 1.0); }); }
+    if (FX.crane && ZONES[3].open) FX.crane.group.rotation.y = FX.crane.yaw0 + 0.6 * Math.sin(t * 0.13);
+    if (FX.clock) { FX.clock.minH.rotation.z = -t * 0.52; FX.clock.hourH.rotation.z = -t * 0.52 / 12 - 1.1; }
+    if (FX.trucks) { drive = ZONES[4].open ? drive + dt : 0;
+      for (const T of FX.trucks) { const k = Math.min(1, Math.max(0, (drive - 0.6 - T.lag) / 2.8)), off = -18 * Math.pow(1 - k, 3);
+        T.h.group.position.x = T.x + Math.cos(T.yaw) * off; T.h.group.position.z = T.z - Math.sin(T.yaw) * off; } }
+  });
+  H.onRestart(() => { rideT = 0; drive = 0; if (FX.hand) { FX.hand.t = 0; FX.hand.bend.fill(0); FX.hand.fingers.forEach((pv) => { pv.rotation.x = 0; }); } });
+}
 export { LIFE };
