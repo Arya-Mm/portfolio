@@ -8,6 +8,8 @@
 <meta property="og:title" content="Arya: AI Engineer">
 <meta property="og:description" content="Six pop-up paper worlds, one for each thing I've built. Scroll the journey.">
 <meta property="og:type" content="website">
+<meta property="og:image" content="assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#2a1a12">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
@@ -16,7 +18,7 @@
 <link rel="modulepreload" href="./vendor/three.core.js">
 </head>
 <body class="journey">
-<div id="loading" aria-hidden="true"><div class="fold"><span></span><span></span><span></span></div><p>Cutting the paper…</p></div>
+<div id="loading" aria-hidden="true"><div class="fold"><span></span><span></span><span></span></div><p>Cutting the paper…</p><p class="sub">printing six worlds by hand, in your browser</p></div>
 <header id="top"></header>
 <main id="ui"></main>
 <div id="scroller" tabindex="-1"><div id="scroll" aria-hidden="true"></div></div>
@@ -24,5 +26,18 @@
 <div class="cutting" aria-live="polite">cutting the next world…</div>
 <noscript><div class="noscript"><h1>Arya: AI Engineer</h1><p>This portfolio is a 3D paper world and needs JavaScript. Find me on <a href="https://github.com/Arya-Mm">GitHub</a>.</p></div></noscript>
 <script type="module" src="./site.js"></script>
+<script>
+  // no WebGL, or the world failed to build: say so on paper and point to the pages that need no 3D
+  (function () {
+    var shown = false;
+    function fallback() { if (shown || document.body.classList.contains('ready')) return; shown = true;
+      var l = document.getElementById('loading'); if (!l) return;
+      l.innerHTML = '<div style="max-width:420px;padding:24px;text-align:center"><p style="font-size:22px;margin:0 0 10px">The paper world needs WebGL, which this browser can\'t run.</p><p style="margin:0 0 18px;opacity:.8">Everything is still here:</p><p><a href="projects.html" style="color:#efe2c6">Projects</a> · <a href="resume.html" style="color:#efe2c6">Résumé</a> · <a href="contact.html" style="color:#efe2c6">Contact</a></p></div>'; }
+    var c = document.createElement('canvas'), ok = !!(window.WebGL2RenderingContext && c.getContext('webgl2'));
+    if (!ok) addEventListener('DOMContentLoaded', fallback);
+    addEventListener('error', function (e) { if (/three|scene|harness|site|paperkit/.test(e.filename || '')) setTimeout(fallback, 300); });
+    setTimeout(fallback, 45000);
+  })();
+</script>
 </body>
 </html>

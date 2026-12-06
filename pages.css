@@ -101,3 +101,31 @@ body[data-page="contact"]::before { position: fixed; height: 100vh; -webkit-mask
 .page-head h1 { color: var(--ink); }
 .page-head h1, .page-head p { background-color: rgb(239 226 198 / .86); background-image: var(--paper, none); background-blend-mode: multiply; padding: 6px 16px 8px; border-radius: 3px 5px 4px 3px; box-shadow: var(--cut), 1px 2px 0 var(--edge), var(--contact), var(--cast); }
 .page-head p { padding: 10px 14px; }
+
+/* ---- the dossier: a paper file that unfolds from its middle crease ---- */
+.proj { cursor: pointer; }
+.proj .open { margin-top: 8px; font: 600 12px/1 var(--serif); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); opacity: .55; transform: translateX(-4px); transition: opacity .25s, transform .3s var(--paper-up); }
+.proj:hover .open, .proj:focus-visible .open { opacity: 1; transform: none; }
+.proj:focus-visible { outline: 2px dashed var(--accent); outline-offset: 4px; }
+#dossier { position: fixed; width: min(920px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 0; border: 0; border-radius: 3px 6px 4px 5px; color: var(--ink); overflow: auto;
+  background-color: #f4ead6; background-image: var(--paper, none); background-blend-mode: multiply; box-shadow: var(--cut), 2px 3px 0 var(--edge), var(--contact), 30px 40px 60px rgb(30 16 8 / .45); }
+#dossier::backdrop { background: rgb(42 26 18 / .55); backdrop-filter: blur(2px); }
+#dossier.opening { animation: unfold .75s var(--paper-up) both; } #dossier.shut { animation: refold .3s ease-in both; }
+#dossier.opening .dossier-body { animation: ink .5s ease .25s both; }
+@keyframes unfold { 0% { transform: perspective(1400px) rotateX(-88deg) scale(.9); transform-origin: 50% 0; opacity: .2; } 60% { opacity: 1; } 100% { transform: perspective(1400px) rotateX(0); transform-origin: 50% 0; } }
+@keyframes refold { to { transform: perspective(1400px) rotateX(70deg) scale(.95); transform-origin: 50% 0; opacity: 0; } }
+@keyframes ink { from { opacity: 0; } to { opacity: 1; } }
+.d-close { position: absolute; right: 12px; top: 12px; z-index: 2; padding: 10px 13px; }
+.dossier-body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+.d-world { margin: 0; min-height: 320px; background: center / cover no-repeat; position: relative; border-right: 1px solid rgb(74 44 30 / .3); }
+.d-world figcaption { position: absolute; left: 12px; bottom: 12px; font-size: 13px; font-style: italic; padding: 4px 9px; border-radius: 2px; background: rgb(244 234 214 / .9); }
+.d-text { padding: 30px 30px 28px; }
+.dossier-body:not(:has(.d-world)) { grid-template-columns: 1fr; } .dossier-body:not(:has(.d-world)) .d-text { padding-top: 40px; }
+.d-text h2 { margin: 0; font-size: clamp(30px, 4vw, 42px); line-height: 1.05; }
+.d-line { margin: 8px 0 14px; font-size: 19px; font-style: italic; }
+.d-problem { margin: 0 0 14px; padding: 10px 12px; border-left: 3px solid var(--accent); background: rgb(227 210 173 / .45); font-size: 16px; }
+.d-text h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.d-how { margin: 0 0 16px; padding-left: 20px; } .d-how li { margin-bottom: 6px; font-size: 16px; line-height: 1.4; }
+.d-stack { list-style: none; padding: 0; margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 5px; } .d-stack li { font-size: 12.5px; padding: 3px 8px 2px; border-radius: 2px; background: #e3d2ad; box-shadow: inset 0 0 0 1px rgb(74 44 30 / .35); }
+.d-text .note { font-style: italic; font-size: 14px; align-self: center; }
+@media (max-width: 760px) { .dossier-body { grid-template-columns: 1fr; } .d-world { min-height: 190px; border-right: 0; border-bottom: 1px solid rgb(74 44 30 / .3); } .d-text { padding: 20px; } }

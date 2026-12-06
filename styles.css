@@ -107,3 +107,4 @@ body.capture #loading { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01s !important; animation: none !important; } }
 body.capture .cutting { opacity: 0 !important; }
+#loading .sub { font-size: 13px; opacity: .55; }

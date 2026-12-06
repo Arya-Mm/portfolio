@@ -63,7 +63,9 @@ const W = [
 
 // ---- 1. the printed ground --------------------------------------------------------------------------------------
 const LAKE = { x: CX(1) + 8, z: -15, rx: 11, rz: 5.2 };
+const DETECT = [[18, -2.5, 1.0, 1.6, 'person 0.97'], [-4, -6, 1.6, 1.1, 'cone 0.91']];   // robotics: what the drone sees (dx, z, half-w, half-d, label)
 const lakePts = (k) => Array.from({ length: 44 }, (_, i) => { const a = i / 44 * Math.PI * 2, w = 1 + 0.08 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 5 + 2); return [LAKE.x + Math.cos(a) * LAKE.rx * k * w, LAKE.z + Math.sin(a) * LAKE.rz * k * w]; });
+const FLOOD = P2.pathLine([[LAKE.x - 12, -14], [CX(1) - 2, -9.5], [CX(1) - 9, -5.5], [CX(1) - 14, 0.5], [CX(1) - 15.5, 8], [CX(1) - 19, 16], [CX(1) - 22, 28]]);
 const inLake = (x, z, k = 1) => ((x - LAKE.x) / (LAKE.rx * k)) ** 2 + ((z - LAKE.z) / (LAKE.rz * k)) ** 2 < 1;
 const blob = (cx, cz, rx, rz, rnd, n = 36) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, w = 1 + 0.07 * Math.sin(a * 4 + cx) + (rnd() - 0.5) * 0.06; return [cx + Math.cos(a) * rx * w, cz + Math.sin(a) * rz * w]; });
 
@@ -78,6 +80,8 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water })
   }
   // W1: moraine scree, snow drifts and the glacial lake
   for (let k = 0; k < 7; k++) torn(blob(CX(1) - 20 + k * 7, -22 + (k % 2) * 4, 5, 2.2, rnd), rgba('#f1f2ee', 0.9));
+  // the flood path: the meltwater stream the outburst would follow, down through the village
+  water(bandOf(FLOOD.pts, 1.1), { colors: W[1].water, rim: '#eef0ea', marks: 'ripples', markColor: 'rgba(238,244,240,0.75)', flow: 1 });
   water(lakePts(1), { colors: W[1].water, rim: '#eef0ea', marks: 'ripples', markColor: 'rgba(238,244,240,0.75)' });
   // W2: landing pads, a printed "H" on each
   for (const [dx, dz] of [[6, -4], [16, -10], [-2, -14]]) {
@@ -86,11 +90,22 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water })
     g.fillStyle = rgba(W[2].hivis, 0.85); const s = ppu;
     g.fillRect(X(x - 0.9), Z(z - 1), 0.45 * s, 2 * s); g.fillRect(X(x + 0.45), Z(z - 1), 0.45 * s, 2 * s); g.fillRect(X(x - 0.9), Z(z - 0.2), 1.8 * s, 0.4 * s);
   }
+  // W2: detection boxes round what the drones see, printed like an annotated frame
+  for (const [dx, dz, hw, hd, name] of DETECT) { const x = CX(2) + dx; g.strokeStyle = 'rgba(214,70,40,0.9)'; g.lineWidth = 0.13 * ppu; g.setLineDash([0.5 * ppu, 0.3 * ppu]); g.strokeRect(X(x - hw), Z(dz - hd), 2 * hw * ppu, 2 * hd * ppu); g.setLineDash([]);
+    g.fillStyle = 'rgba(214,70,40,0.92)'; g.fillRect(X(x - hw), Z(dz + hd), Math.max(2.4, name.length * 0.22) * ppu, 0.55 * ppu); g.fillStyle = '#fbf4e4'; g.font = `700 ${Math.round(0.4 * ppu)}px Georgia`; g.textBaseline = 'top'; g.fillText(name, X(x - hw) + 0.12 * ppu, Z(dz + hd) + 0.08 * ppu); }
+  // the printed cable from the phone to the hand
+  { g.strokeStyle = 'rgba(58,62,66,0.8)'; g.lineWidth = 0.12 * ppu; g.beginPath(); const x0 = CX(2) + 7.5, x1 = CX(2) + 13; g.moveTo(X(x0), Z(trailZ(x0) - 3.4)); g.bezierCurveTo(X(x0 + 2), Z(trailZ(x0) - 1.5), X(x1 - 2), Z(trailZ(x1) - 2), X(x1), Z(trailZ(x1) - 4)); g.stroke(); }
   // W3: the blueprint sheet the site is drawn on: blue paper, pale grid, a floor plan
   { const x0 = CX(3) - 6, z0 = -24; torn([[x0, z0], [x0 + 30, z0 - 1], [x0 + 31, z0 + 16], [x0 - 1, z0 + 17]], W[3].blue, 'rgba(235,240,245,0.7)');
     g.strokeStyle = 'rgba(225,235,245,0.35)'; g.lineWidth = 0.05 * ppu;
     for (let x = x0 + 1; x < x0 + 30; x += 1.5) { g.beginPath(); g.moveTo(X(x), Z(z0 + 0.5)); g.lineTo(X(x), Z(z0 + 16)); g.stroke(); }
     for (let z = z0 + 1; z < z0 + 16; z += 1.5) { g.beginPath(); g.moveTo(X(x0 + 0.5), Z(z)); g.lineTo(X(x0 + 30), Z(z)); g.stroke(); }
+    g.strokeStyle = 'rgba(240,244,248,0.8)'; g.lineWidth = 0.16 * ppu;
+    // the dependency graph StructuraAI builds from the drawing: nodes and edges, critical path in red
+    { const N0 = [[x0 + 3, z0 + 4], [x0 + 6.5, z0 + 2.5], [x0 + 6.5, z0 + 6.5], [x0 + 10.5, z0 + 4.5], [x0 + 10, z0 + 9.5], [x0 + 14, z0 + 7], [x0 + 5, z0 + 11], [x0 + 13.5, z0 + 12.5]];
+      const E = [[0, 1, 1], [0, 2, 0], [1, 3, 1], [2, 3, 0], [3, 5, 1], [2, 4, 0], [4, 5, 0], [6, 4, 0], [4, 7, 0], [5, 7, 1]];
+      for (const [a, b, crit] of E) { g.strokeStyle = crit ? 'rgba(236,120,80,0.95)' : 'rgba(235,242,248,0.75)'; g.lineWidth = (crit ? 0.2 : 0.11) * ppu; g.beginPath(); g.moveTo(X(N0[a][0]), Z(N0[a][1])); g.lineTo(X(N0[b][0]), Z(N0[b][1])); g.stroke(); }
+      for (const [x, z] of N0) { g.fillStyle = '#eef3f7'; g.beginPath(); g.arc(X(x), Z(z), 0.55 * ppu, 0, 7); g.fill(); g.fillStyle = '#2f5a86'; g.beginPath(); g.arc(X(x), Z(z), 0.3 * ppu, 0, 7); g.fill(); } }
     g.strokeStyle = 'rgba(240,244,248,0.8)'; g.lineWidth = 0.16 * ppu;
     g.strokeRect(X(x0 + 18), Z(z0 + 3), 9 * ppu, 9 * ppu); g.beginPath(); g.moveTo(X(x0 + 22), Z(z0 + 3)); g.lineTo(X(x0 + 22), Z(z0 + 12)); g.moveTo(X(x0 + 18), Z(z0 + 8)); g.lineTo(X(x0 + 27), Z(z0 + 8)); g.stroke(); }
   // W4: the asphalt yard in front of the docks, painted bay lines
@@ -123,6 +138,7 @@ const pick = (a) => a[Math.floor(rnd() * a.length)];
 const mound = (w, h, lobes = 7, depth = 0.18) => P2.shape.mound(rnd, { w, h, lobes, depth });
 const peak = (w, h, lean = 0.15) => { const p = [[w / 2, 0]]; for (let i = 1; i < 28; i++) { const t = i / 28, x = w / 2 - t * w, k = Math.min(1, Math.abs(x / (w / 2) - lean)); p.push([x, h * (1 - Math.pow(k, 1.7)) * (0.95 + 0.05 * Math.sin(t * 11))]); } p.push([-w / 2, 0]); return p; };
 const base = (c, k = 0.1) => (P) => { P.gradient(sh(c, k), sh(c, -k), 0.45); P.felt(0.45); };
+const label = (g, ink, text, x, y, size, color = '#3b2618', weight = 700) => { g.fillStyle = ink(color, 'print'); g.save(); g.translate(x, y); g.scale(0.01, -0.01); g.font = `${weight} ${Math.round(size * 100)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 0, 0); g.restore(); };
 const shadeIn = (P, c) => P.innerShade(sh(c, -0.6), { alpha: 0.35, blurPx: 8 });
 
 // broadleaf tree (a crossed card): crown + limbs + leaves in two contrasting accents + fruit/blossom
@@ -195,7 +211,7 @@ export const ZONES = Array.from({ length: N }, () => ({ hinges: [], landmarks: [
 let ZI = 0, RES = 1;
 const keep = [];
 const mark = (x, z, r) => keep.push([x, z, r]);
-const free = (x, z, m = 0) => trailDist(x, z) > 2.0 + m && keep.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + m) && !inLake(x, z, 1.15);
+const free = (x, z, m = 0) => trailDist(x, z) > 2.0 + m && keep.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + m) && !inLake(x, z, 1.15) && (Math.abs(x - CX(1)) > 45 || FLOOD.dist(x, z) > 2.2 + m);
 // every world is seen from straight down -z by its own camera (not the overview's), so pieces face +z themselves:
 // facing cards within +-12 deg, crosses turned ~24 deg either way so both planes read, quarter folds opened to the camera
 const faceYaw = (o) => { if (o.yaw !== undefined && o.yaw !== null) return o.yaw; if (o.node || o.parent) return 0;
@@ -283,7 +299,18 @@ function world0() {
   FX.rider = { h: put(...bobber, { x: cx - 30, z: trailZ(cx - 30), yaw: 0, scale: 1.2, landmark: true }), x0: cx - 34, span: 64 };
   put(...scooter, { x: cx + 11, z: -9.5, yaw: 0.2, scale: 1.2 }); mark(cx + 11, -9.5, 1.6);
   put(...dog, { x: cx - 4.5, z: -4.5, yaw: 0.3, scale: 1.1 }); mark(cx - 4.5, -4.5, 1.2);
-  { const x = cx + 26, z = -9; put(...shrine, { x, z, scale: 1.3, landmark: true }); mark(x, z, 2.2); put(...tulsi, { x: x - 2, z: z + 1, scale: 1 }); }
+  { const x = cx + 30, z = -13; put(...shrine, { x, z, scale: 1.3, landmark: true }); mark(x, z, 2.2); put(...tulsi, { x: x - 2, z: z + 1, scale: 1 }); }
+  // where he comes from: the college (a wide gabled hall with its name band) and a shelf of seven trophies
+  { const x = cx + 20, z = -5, node = boxFold({ w: 8, d: 5, wallH: 4, roofH: 2.4, paper: H.paper, seed: 560, print: H.cardOpts(x, z, 1, null, RES),
+      paints: { front: (P) => { wallPaint('#e6d2b0', { rows: 1, cols: 3, door: '#3f6a6a', band: '#b9563a', trim: '#5a3a2a' })(P); P.draw((g) => { g.save(); g.translate(0, P.box.y0 + P.box.h * 0.9); g.scale(0.01, -0.01); g.font = '700 52px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f4ecd8'; g.fillText('G.H. RAISONI', 0, 0); g.restore(); }); },
+        gable: wallPaint('#e6d2b0', { cols: 1, trim: '#5a3a2a' }), roof: roofPaint('#7a4a3a', 'scale') } });
+    const hh = putNode(node, { height: 6.4, x, z, yaw: -0.3, solid: 3.6, landmark: true }); H.glowing(hh.group); mark(x, z, 5.4); }
+  const trophies = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#6e4426'); D.rect(g, -2.4, 0, 4.8, 0.5, 0.06); D.rect(g, -2.2, 0.45, 0.16, 1.6); D.rect(g, 2.04, 0.45, 0.16, 1.6); D.rect(g, -2.4, 1.95, 4.8, 0.2, 0.04);
+    for (let i = 0; i < 7; i++) { const x = -1.95 + i * 0.65, k = i === 3 ? 1.35 : 1; g.fillStyle = ink(i === 3 ? '#e8b43a' : '#d9a441');
+      D.rect(g, x - 0.14 * k, 2.12, 0.28 * k, 0.14); D.rect(g, x - 0.05, 2.2, 0.1, 0.5 * k); D.ell(g, x, 2.5 + 0.32 * k, 0.24 * k, 0.24 * k); D.rect(g, x - 0.26 * k, 2.5 + 0.32 * k, 0.52 * k, 0.24 * k);
+      g.fillStyle = ink('#fff0c0', 'print'); D.ell(g, x - 0.08 * k, 2.6 + 0.4 * k, 0.05 * k, 0.09 * k); }
+    label(g, ink, '7 WINS', 0, 0.25, 0.26, '#f4ecd8'); }, { w: 5, h: 3.4, name: 'trophies' });
+  { const x = cx + 9, z = -3; put(...trophies, { x, z, yaw: -0.15, scale: 1.1, landmark: true }); mark(x, z, 3); }
   // the banyan: the big tree of the lane (a double cross), aerial roots printed
   const banyan = () => { const [pts, paint] = tree({ crown: '#5f7f46', accents: ['#8c9a52', '#3f6a3e'], trunk: '#7a5a3a', h: 12, lobes: 11 });
     return [pts, (P) => { paint(P); P.layer((g) => { g.strokeStyle = '#7a5a3a'; g.lineWidth = 0.14; for (let i = 0; i < 7; i++) { const x = -3 + i; g.beginPath(); g.moveTo(x, 6.5); g.lineTo(x + 0.1, 0.4); g.stroke(); } }, '#7a5a3a', { depth: 0.5 }); }]; };
@@ -327,16 +354,23 @@ function world1() {
     g.fillStyle = ink('#efe3c6'); D.ell(g, 0, 10.25, 0.4, 0.22); D.rect(g, -0.04, 10.0, 0.08, 0.3);
     g.fillStyle = ink('#8a6a2a', 'print'); D.rect(g, -0.5, 9.3, 1.0, 0.06); D.rect(g, -0.5, 9.6, 1.0, 0.06); }, { w: 5.4, h: 10.6, name: 'satellite' });
   { const x = LAKE.x + 3, z = -8.5; FX.sat = put(...sat, { x, z, yaw: 0, landmark: true }); FX.sat.y0 = 0; }
+  // the alert siren in the village: a horn tower whose red beacon blinks while the risk is high
+  const sirenPaint = (P) => { const { g } = P; P.parts((gg, ink) => { gg.fillStyle = ink('#5a6670'); D.rect(gg, -0.12, 0, 0.24, 5.2); gg.fillStyle = ink('#e6dccb'); D.rect(gg, -0.9, 4.4, 1.8, 0.9, 0.1);
+      gg.fillStyle = ink('#5a6670'); D.poly(gg, [[0.9, 4.55], [2.0, 4.15], [2.0, 5.55], [0.9, 5.15]]); D.poly(gg, [[-0.9, 4.55], [-2.0, 4.15], [-2.0, 5.55], [-0.9, 5.15]]);
+      gg.fillStyle = ink('#c8452d'); D.ell(gg, 0, 5.66, 0.42, 0.42); label(gg, ink, 'ALERT', 0, 4.85, 0.42, '#c8452d'); });
+    P.glow((gg) => { gg.beginPath(); gg.ellipse(0, 5.7, 0.36, 0.36, 0, 0, 7); gg.fill(); }); };
+  { const pts = P2.fromDrawing((g) => { D.rect(g, -0.12, 0, 0.24, 5.2); D.rect(g, -0.9, 4.4, 1.8, 0.9); D.poly(g, [[0.9, 4.55], [2.0, 4.15], [2.0, 5.55], [0.9, 5.15]]); D.poly(g, [[-0.9, 4.55], [-2.0, 4.15], [-2.0, 5.55], [-0.9, 5.15]]); D.ell(g, 0, 5.66, 0.42, 0.42); }, { w: 4.2, h: 6.2, name: 'siren' });
+    const x = cx - 7, z = 2.5; FX.siren = put(pts, sirenPaint, { x, z, scale: 1.2, landmark: true, solid: 0.5 }); mark(x, z, 2.2); }
   // the village downstream: gabled houses with slate-blue roofs, a stupa, prayer flags between them
-  const homes = [[cx - 18, -6, 0.3], [cx - 23, -1, 0.1], [cx - 13, 0.5, -0.2]];
+  const homes = [[cx - 20, -7, 0.3], [cx - 25, 0, 0.1], [cx - 9, 7, -0.2]];
   homes.forEach(([x, z, yaw], k) => { const node = boxFold({ w: 4.6, d: 3.6, wallH: 3, roofH: 2.2, paper: H.paper, seed: 610 + k, print: H.cardOpts(x, z, 1, null, RES),
     paints: { front: wallPaint(c.wall, { cols: 2, door: '#8a3a2a', band: '#c8452d', trim: '#5a3a2a' }), gable: wallPaint(c.wall, { cols: 1, trim: '#5a3a2a' }), roof: roofPaint(c.roof, 'scale') } });
     const hh = putNode(node, { height: 5.2, x, z, yaw, solid: 2.4, landmark: k === 0 }); H.glowing(hh.group); mark(x, z, 3.4); LIFE.chimneys.push([x + 1, 5, z - 1]); });
-  { const x = cx - 4, z = 3; const stupa = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#ece6da'); D.rect(g, -1.6, 0, 3.2, 0.7, 0.05); D.rect(g, -1.2, 0.7, 2.4, 0.5); D.ell(g, 0, 1.2, 1.2, 1.1); g.fillStyle = ink('#e3b23a'); D.rect(g, -0.45, 2.1, 0.9, 0.5); D.poly(g, [[-0.35, 2.6], [0.35, 2.6], [0.12, 4.1], [-0.12, 4.1]]); g.fillStyle = ink('#3f6fa0', 'print'); D.ell(g, -0.18, 2.35, 0.08, 0.05); D.ell(g, 0.18, 2.35, 0.08, 0.05); g.fillStyle = ink('#c8452d', 'print'); D.rect(g, -1.6, 0.55, 3.2, 0.12); }, { w: 3.4, h: 4.2, name: 'stupa' });
+  { const x = cx - 1, z = 5; const stupa = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#ece6da'); D.rect(g, -1.6, 0, 3.2, 0.7, 0.05); D.rect(g, -1.2, 0.7, 2.4, 0.5); D.ell(g, 0, 1.2, 1.2, 1.1); g.fillStyle = ink('#e3b23a'); D.rect(g, -0.45, 2.1, 0.9, 0.5); D.poly(g, [[-0.35, 2.6], [0.35, 2.6], [0.12, 4.1], [-0.12, 4.1]]); g.fillStyle = ink('#3f6fa0', 'print'); D.ell(g, -0.18, 2.35, 0.08, 0.05); D.ell(g, 0.18, 2.35, 0.08, 0.05); g.fillStyle = ink('#c8452d', 'print'); D.rect(g, -1.6, 0.55, 3.2, 0.12); }, { w: 3.4, h: 4.2, name: 'stupa' });
     put(...stupa, { x, z, cross: 'half', scale: 1.3, landmark: true, solid: 1.6 }); mark(x, z, 2.6); }
   const flags = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#6e4426'); D.rect(g, -3, 0, 0.12, 3.4); D.rect(g, 2.9, 0, 0.12, 3.4); const cols = [c.flagB, '#f2efe6', c.flagR, c.flagG, c.flagY]; for (let i = 0; i < 30; i++) { const t = i / 29, x = -2.9 + t * 5.8, y = 3.3 - Math.sin(t * Math.PI) * 0.7; D.rect(g, x - 0.12, y - 0.05, 0.24, 0.08); }
     for (let i = 0; i < 10; i++) { const t = (i + 0.5) / 10, x = -2.9 + t * 5.8, y = 3.3 - Math.sin(t * Math.PI) * 0.7; g.fillStyle = ink(cols[i % 5]); D.poly(g, [[x - 0.24, y], [x + 0.24, y], [x + 0.24, y - 0.55], [x - 0.24, y - 0.55]]); } }, { w: 6.4, h: 3.6, name: 'prayer flags' });
-  for (const [x, z, yaw] of [[cx - 9, -2.5, 0.2], [cx - 19, 3.5, -0.3]]) { put(...flags, { x, z, yaw, sway: 0.5 }); mark(x, z, 3); }
+  for (const [x, z, yaw] of [[cx - 3, -3, 0.2], [cx - 22, 6, -0.3]]) { put(...flags, { x, z, yaw, sway: 0.5 }); mark(x, z, 3); }
   // yaks grazing by the village
   const yak = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#3f3229'); D.rect(g, -0.8, 0, 0.22, 0.7); D.rect(g, 0.55, 0, 0.22, 0.7); D.ell(g, 0, 0.95, 1.05, 0.55); D.ell(g, 1.0, 0.8, 0.38, 0.36); g.fillStyle = ink('#5a4a3c'); D.ell(g, -0.1, 0.75, 0.9, 0.3); g.fillStyle = ink('#ece6da'); D.poly(g, [[1.0, 1.05], [1.35, 1.4], [1.15, 1.0]]); D.poly(g, [[0.85, 1.05], [0.6, 1.4], [0.8, 1.0]]); g.fillStyle = ink('#c8452d', 'print'); D.rect(g, 0.75, 0.55, 0.5, 0.08); }, { w: 2.8, h: 1.6, name: 'yak' });
   for (const [x, z, s] of [[cx - 26, 6, 1.1], [cx - 1, -6, 1.0]]) { const h = put(...yak, { x, z, scale: s }); mark(x, z, 1.6); }
@@ -377,6 +411,15 @@ function world2() {
     hand.scale.setScalar(1.7);
     const x = cx + 13, z = trailZ(cx + 13) - 4.2;
     FX.hand = { h: putNode(hand, { height: 9, x, z, yaw: -0.15, landmark: true, solid: 1.6 }), fingers: pivots, bend: [0, 0, 0, 0, 0], t: 0 }; mark(x, z, 3.2); }
+  // the app that drives the hand: a phone on a stand showing the message being signed, a cable printed to the base
+  const phone = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#3a3e42'); D.rect(g, -0.9, 0, 1.8, 0.3, 0.06); D.rect(g, -0.1, 0.25, 0.2, 0.6); D.rect(g, -0.85, 0.8, 1.7, 3.0, 0.22);
+    g.fillStyle = ink('#efe3c6'); D.rect(g, -0.7, 1.0, 1.4, 2.6, 0.08); g.fillStyle = ink('#4f9aa8'); D.rect(g, -0.55, 2.6, 1.15, 0.7, 0.15);
+    label(g, ink, 'HELLO', 0.03, 2.95, 0.34, '#f4ecd8'); label(g, ink, 'Samvad', 0, 3.42, 0.2, '#6a5a4a', 600); g.fillStyle = ink('#b9563a'); D.rect(g, -0.55, 1.2, 1.1, 0.4, 0.12); label(g, ink, 'SEND', 0, 1.4, 0.22, '#f4ecd8'); }, { w: 1.9, h: 3.9, name: 'phone' });
+  { const x = cx + 7.5, z = trailZ(cx + 7.5) - 3.6; put(...phone, { x, z, yaw: 0.25, scale: 1.25 }); mark(x, z, 1.8); }
+  // what the drone camera sees: a hiker and a cone pile, each with its detection box printed on the ground (below)
+  const hiker = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#3d5a7a'); D.rect(g, -0.32, 0, 0.26, 1.3, 0.1); D.rect(g, 0.06, 0, 0.26, 1.3, 0.1); g.fillStyle = ink('#c8452d'); D.rect(g, -0.45, 1.2, 0.9, 1.3, 0.25); g.fillStyle = ink('#e3a53a'); D.rect(g, -0.6, 1.4, 0.3, 1.0, 0.12); g.fillStyle = ink('#f1d9b8'); D.ell(g, 0, 2.72, 0.32, 0.34); g.fillStyle = ink('#3b2618'); D.poly(g, [[-0.36, 2.85], [0.36, 2.85], [0.2, 3.1], [-0.2, 3.1]]); }, { w: 1.4, h: 3.3, name: 'hiker' });
+  for (const [dx, dz] of DETECT.slice(0, 1)) { put(...hiker, { x: cx + dx, z: dz, yaw: 0.1, scale: 1.1 }); mark(cx + dx, dz, 1.6); }
+  { const [dx, dz] = DETECT[1]; for (const [ox, oz] of [[-0.6, 0], [0.5, 0.3], [0, -0.5]]) put(...P2.drawnPiece((g, ink) => { g.fillStyle = ink('#4a4e52'); D.rect(g, -0.5, 0, 1.0, 0.12); g.fillStyle = ink(c.hivis); D.poly(g, [[-0.38, 0.1], [0.38, 0.1], [0.08, 1.2], [-0.08, 1.2]]); g.fillStyle = ink('#f2efe6', 'print'); D.poly(g, [[-0.26, 0.5], [0.26, 0.5], [0.2, 0.7], [-0.2, 0.7]]); }, { w: 1.1, h: 1.3, name: 'cone' }), { x: cx + dx + ox, z: dz + oz }); mark(cx + dx, dz, 2); }
   // a gate course: hi-vis arches
   const gate = P2.drawnPiece((g, ink) => { g.fillStyle = ink(c.hivis); D.rect(g, -1.7, 0, 0.3, 3); D.rect(g, 1.4, 0, 0.3, 3); D.rect(g, -1.7, 2.7, 3.4, 0.35); g.fillStyle = ink('#f2efe6', 'print'); for (const y of [0.5, 1.4, 2.2]) { D.rect(g, -1.7, y, 0.3, 0.25); D.rect(g, 1.4, y, 0.3, 0.25); } }, { w: 3.6, h: 3.2, name: 'gate' });
   for (const [dx, dz, yaw] of [[24, -6, -0.2], [28, -14, 0.1], [11, -20, 0.3]]) { const x = cx + dx; put(...gate, { x, z: dz, yaw, scale: 1.2, landmark: dx === 22 }); mark(x, dz, 2.4); }
@@ -409,14 +452,21 @@ function world3() {
     g.fillStyle = ink(c.concrete); D.rect(g, -6, 11.3, 1.8, 1.3, 0.1); g.fillStyle = ink('#4a4e52'); D.rect(g, -0.9, 11.7, 1.8, 1.0, 0.1); g.fillStyle = ink('#9fc0d0', 'print'); D.rect(g, -0.6, 11.9, 1.0, 0.6);
     g.fillStyle = ink('#3a3e42'); D.rect(g, 5.3, 8.4, 0.06, 4.2); g.fillStyle = ink(c.red); D.rect(g, 4.0, 7.9, 2.8, 0.5); }, { w: 14.4, h: 15.2, name: 'crane' });
   { const x = cx + 9, z = -15; FX.crane = put(...crane, { x, z, cross: true, yaw: 0.45, landmark: true, solid: 1 }); FX.crane.yaw0 = 0.45; mark(x, z, 3); }
-  // the building rising on the plan: a concrete frame (a prism with an open print) and a finished wing
-  { const x = cx + 17, z = -12.5;
-    const frame = prismFold(rectFoot(7, 6), { h: 7.5, roof: 'flat', paper: H.paper, seed: 701, print: H.cardOpts(x, z, 1, null, RES),
-      paints: { wall: (P) => { const { box } = P; base(c.concrete, 0.08)(P); P.layer((g) => { g.fillStyle = '#4a4e52'; for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) g.fillRect(box.x0 + box.w * (0.08 + k * 0.32), box.y0 + box.h * (0.08 + r * 0.32), box.w * 0.24, box.h * 0.22); }, '#4a4e52', { lip: 0.6 }); P.marks('tick', { color: '#8a857a', alpha: 0.4, size: 0.05 }); shadeIn(P, c.concrete); }, roof: lidPaint('#a9a296') } });
-    putNode(frame, { height: 7.5, x, z, yaw: -0.15, solid: 3.5, landmark: true }); mark(x, z, 5.5); }
-  // scaffolding against the frame: a lattice card with planks
-  const scaff = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#7a7f84'); for (const x of [-2.4, -0.8, 0.8, 2.4]) D.rect(g, x - 0.07, 0, 0.14, 6); for (const y of [1.9, 3.9, 5.8]) D.rect(g, -2.5, y, 5, 0.1); g.fillStyle = ink('#b8863a'); for (const y of [1.8, 3.8]) D.rect(g, -2.5, y, 5, 0.28, 0.04); g.fillStyle = ink('#f2efe6', 'print'); for (let i = 0; i < 4; i++) D.poly(g, [[-2.4 + i * 1.6, 2.1], [-2.3 + i * 1.6, 2.1], [-0.9 + i * 1.6, 3.8], [-1.0 + i * 1.6, 3.8]]); }, { w: 5.2, h: 6.2, name: 'scaffold' });
-  put(...scaff, { x: cx + 11, z: -9.5, yaw: -0.2 }); mark(cx + 11, -9.5, 3);
+  // SIGNATURE 2: the building the plan schedules, rising floor by floor (each floor lowered into place, then it starts again)
+  { const x = cx + 17, z = -12.5, tower = new H.THREE.Group(), floors = [];
+    const floorPaint = (k) => (P) => { const { box } = P; base(k % 2 ? c.concrete : sh(c.concrete, 0.06), 0.08)(P);
+      P.layer((g) => { g.fillStyle = '#4a4e52'; for (let i = 0; i < 3; i++) g.fillRect(box.x0 + box.w * (0.08 + i * 0.32), box.y0 + box.h * 0.22, box.w * 0.24, box.h * 0.56); }, '#4a4e52', { lip: 0.6 });
+      P.layer((g) => g.fillRect(box.x0 - 1, box.y0 + box.h * 0.86, box.w + 2, box.h * 0.14), sh(c.concrete, -0.2), { depth: 0.5 }); shadeIn(P, c.concrete); };
+    for (let k = 0; k < 4; k++) { const f = prismFold(rectFoot(7, 6), { h: 1.9, roof: 'flat', paper: H.paper, seed: 701 + k, print: H.cardOpts(x, z, 1, null, RES), paints: { wall: floorPaint(k), roof: lidPaint(k === 3 ? c.yellow : '#a9a296') } });
+      f.position.y = k * 1.9; tower.add(f); floors.push(f); }
+    FX.tower = { h: putNode(tower, { height: 7.6, x, z, yaw: -0.15, solid: 3.5, landmark: true }), floors, t: 0 }; mark(x, z, 5.5); }
+  // the schedule the engine produced: a Gantt board, bars stepping down, the critical path in red
+  const gantt = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#4a4e52'); D.rect(g, -2.3, 0, 0.18, 2.2); D.rect(g, 2.12, 0, 0.18, 2.2); g.fillStyle = ink('#f4f1e8'); D.rect(g, -2.6, 1.9, 5.2, 3.2, 0.08);
+    label(g, ink, 'SCHEDULE', -1.3, 4.75, 0.3, '#2f5a86');
+    const bars = [[0, 1.2, 0], [0.9, 1.4, 1], [1.6, 1.0, 0], [2.1, 1.6, 1], [3.2, 1.3, 1]];
+    bars.forEach(([x0, w, crit], i) => { g.fillStyle = ink(crit ? c.red : '#3f6a9a', 'print'); D.rect(g, -2.3 + x0, 4.2 - i * 0.48, w, 0.3, 0.06); });
+    g.fillStyle = ink('#c9c2b2', 'print'); for (let i = 1; i < 5; i++) D.rect(g, -2.3 + i * 1.0, 2.0, 0.03, 2.5); }, { w: 5.4, h: 5.3, name: 'gantt' });
+  put(...gantt, { x: cx + 11, z: -9.5, yaw: -0.2 }); mark(cx + 11, -9.5, 3);
   // site office (a prism with a sign band), cement mixer, excavator, barriers, beams, sand, cones
   { const x = cx - 6, z = -14; const node = prismFold(rectFoot(5.4, 3), { h: 3, roof: 'flat', paper: H.paper, seed: 711, print: H.cardOpts(x, z, 1, null, RES), paints: { wall: wallPaint('#e9e2cc', { cols: 2, door: c.blue, band: c.yellow, trim: '#4a4e52' }), roof: lidPaint('#9aa0a6') } });
     const hh = putNode(node, { height: 3, x, z, yaw: 0.1, solid: 2.4 }); H.glowing(hh.group); mark(x, z, 3.6); }
@@ -432,10 +482,10 @@ function world3() {
   for (const [dx, dz, yaw] of [[6, -5, 0.1], [19, -3.5, -0.15], [27, -14, 0.5]]) { put(...barrier, { x: cx + dx, z: dz, yaw }); mark(cx + dx, dz, 1.8); }
   const dress = [
     (x, z) => put(...cone, { x, z }), (x, z) => put(...sand(), { x, z, cross: 'quarter', angle: 125 }), (x, z) => put(...rock(c.concrete, between(2, 3)), { x, z }),
-    (x, z) => put(...barrier, { x, z }), (x, z) => put(...tuft('#9a9a6a', 2.6, 1.6), { x, z, sway: 0.5 }),
+    (x, z) => put(...tuft('#9a9a6a', 2.6, 1.6), { x, z, sway: 0.5 }),
     (x, z) => put(...beams, { x, z }),
   ];
-  fill(3, dress, { trees: null, density: 0.6 });
+  fill(3, dress, { trees: null, density: 0.45 });
   putStack(sails(cx - 8, -40, { w: 30, h: 7, col: '#9a9488', crest: '#d9d2c2' }));   // a far skyline of spoil heaps
   foreground(3, (x, z) => put(...(rnd() < 0.5 ? sand() : rock('#a9a296', 6)), { x, z, scale: 1.7, ...(rnd() < 0.5 ? { cross: 'quarter', angle: 125 } : {}) }));
 }
@@ -469,12 +519,19 @@ function world4() {
     const face = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#4a4e52'); D.rect(g, -0.14, 0, 0.28, 3.6); g.fillStyle = ink(c.blue); D.ell(g, 0, 4.6, 1.45, 1.45); g.fillStyle = ink('#f4ecd8'); D.ell(g, 0, 4.6, 1.18, 1.18);
       g.fillStyle = ink('#3b2618', 'print'); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; D.ell(g, Math.sin(a) * 0.98, 4.6 + Math.cos(a) * 0.98, i % 3 ? 0.05 : 0.09, i % 3 ? 0.05 : 0.09); }
       g.fillStyle = ink(c.red, 'print'); D.ell(g, 0, 4.6, 0.08, 0.08); }, { w: 3.1, h: 6.2, name: 'dock clock' });
-    const handPiece = (L, w, col, name) => P2.drawnPiece((g, ink) => { g.fillStyle = ink(col); D.rect(g, -w / 2, -0.15, w, L + 0.15, w / 2); }, { w: w + 0.1, h: L + 0.3, name });
+    const handPiece = (L, w, col, name) => P2.drawnPiece((g, ink) => { g.fillStyle = ink(col); D.rect(g, -w / 2, 0, w, L + 0.15, w / 2); }, { w: w + 0.1, h: L + 0.3, name });
     clock.add(part(face, 1301));
     const mk = (L, w, col, z, seed) => { const pv = new H.THREE.Group(); pv.position.set(0, 4.6, z); clock.add(pv); const m = part(handPiece(L, w, col, 'hand'), seed, { folds: [] }); m.position.y = -0.15; pv.add(m); return pv; };
     const hourH = mk(0.62, 0.16, '#3b2618', 0.08, 1302), minH = mk(0.92, 0.1, c.red, 0.15, 1303);
     clock.scale.setScalar(1.2);
     const x = cx - 2, z = -15; FX.clock = { h: putNode(clock, { height: 7.4, x, z, yaw: 0.05, landmark: true, solid: 0.6 }), hourH, minH }; mark(x, z, 2.2); }
+  // the wait, as the yard sees it: a board with the detention clock, and the driver waiting by his cab
+  const board = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#4a4e52'); D.rect(g, -1.8, 0, 0.16, 2.0); D.rect(g, 1.64, 0, 0.16, 2.0); g.fillStyle = ink('#2e3236'); D.rect(g, -2.1, 1.8, 4.2, 2.3, 0.1);
+    label(g, ink, 'DOCK 2 · WAITING', 0, 3.7, 0.26, '#e3a53a'); label(g, ink, '2h 14m', 0, 2.95, 0.62, '#f4ecd8'); label(g, ink, 'hold placed ✓', 0, 2.2, 0.24, '#5fb07a', 600); }, { w: 4.4, h: 4.2, name: 'wait board' });
+  { const x = cx + 19, z = -6; put(...board, { x, z, yaw: -0.25, scale: 1.15, landmark: true }); mark(x, z, 2.6); }
+  const driver = P2.drawnPiece((g, ink) => { g.fillStyle = ink('#3d4a5a'); D.rect(g, -0.32, 0, 0.26, 1.3, 0.1); D.rect(g, 0.06, 0, 0.26, 1.3, 0.1); g.fillStyle = ink('#5f7f46'); D.rect(g, -0.45, 1.2, 0.9, 1.3, 0.25); g.fillStyle = ink('#5f7f46'); D.rect(g, 0.3, 1.9, 0.5, 0.22, 0.1);
+    g.fillStyle = ink('#2e3236'); D.rect(g, 0.62, 1.9, 0.22, 0.36, 0.05); g.fillStyle = ink('#c99a6a'); D.ell(g, 0, 2.72, 0.32, 0.34); g.fillStyle = ink('#e3a53a'); D.poly(g, [[-0.4, 2.9], [0.4, 2.9], [0.5, 2.8], [0.3, 3.2], [-0.3, 3.2]]); }, { w: 2.0, h: 3.4, name: 'driver' });
+  { const x = cx + 9.5, z = -10; put(...driver, { x, z, yaw: 0.1, scale: 1.1 }); mark(x, z, 1.2); }
   // shipping containers: folded boxes in three paints, ribbed
   const ribbed = (col) => (P) => { base(col, 0.08)(P); P.marks('stripe', { color: sh(col, -0.22), alpha: 0.5, size: 0.06 }); P.layer((g) => { const { box } = P; g.fillRect(box.x0 - 1, box.y1 - box.h * 0.1, box.w + 2, box.h * 0.1); g.fillRect(box.x0 - 1, box.y0, box.w + 2, box.h * 0.08); }, sh(col, -0.25), { depth: 0.5 }); shadeIn(P, col); };
   [[cx + 26, -6, 0.5, c.boxes[0]], [cx + 28, -1, 0.4, c.boxes[1]], [cx - 16, -15, -0.2, c.boxes[2]], [cx - 20, -10, -0.1, c.boxes[0]]].forEach(([x, z, yaw, col], k) => {
@@ -597,11 +654,14 @@ export const lives = [];
     const Hd = FX.hand; if (Hd && up(2, Hd)) { Hd.t += dt; const L = LETTERS[Math.floor(Hd.t / 1.4) % LETTERS.length];
       Hd.fingers.forEach((pv, k) => { Hd.bend[k] += (L[k] - Hd.bend[k]) * Math.min(1, dt * 7); pv.rotation.x = Hd.bend[k] * (k ? 1.45 : 1.0); }); }
     if (FX.crane && ZONES[3].open) FX.crane.group.rotation.y = FX.crane.yaw0 + 0.6 * Math.sin(t * 0.13);
+    if (FX.siren && ZONES[1].open) { const m = FX.siren.pivot.children[0]; m.userData.setGlow?.(0.2 + 2.2 * (Math.sin(t * 5) > 0.2 ? 1 : 0)); }
+    const Tw = FX.tower; if (Tw && up(3, Tw)) { Tw.t += dt; const cyc = Tw.t % 9; Tw.floors.forEach((f, k) => { const t0 = 0.4 + k * 1.3, u = Math.min(1, Math.max(0, (cyc - t0) / 0.7)), e = 1 - Math.pow(1 - u, 3);
+        f.visible = cyc > t0; f.position.y = k * 1.9 + (1 - e) * 3.2 + Math.sin(Math.min(1, u * 1.4) * Math.PI) * 0.04; }); }
     if (FX.clock) { FX.clock.minH.rotation.z = -t * 0.52; FX.clock.hourH.rotation.z = -t * 0.52 / 12 - 1.1; }
     if (FX.trucks) { drive = ZONES[4].open ? drive + dt : 0;
       for (const T of FX.trucks) { const k = Math.min(1, Math.max(0, (drive - 0.6 - T.lag) / 2.8)), off = -18 * Math.pow(1 - k, 3);
         T.h.group.position.x = T.x + Math.cos(T.yaw) * off; T.h.group.position.z = T.z - Math.sin(T.yaw) * off; } }
   });
-  H.onRestart(() => { rideT = 0; drive = 0; if (FX.hand) { FX.hand.t = 0; FX.hand.bend.fill(0); FX.hand.fingers.forEach((pv) => { pv.rotation.x = 0; }); } });
+  H.onRestart(() => { rideT = 0; drive = 0; if (FX.tower) { FX.tower.t = 0; FX.tower.floors.forEach((f, k) => { f.visible = true; f.position.y = k * 1.9; }); } if (FX.hand) { FX.hand.t = 0; FX.hand.bend.fill(0); FX.hand.fingers.forEach((pv) => { pv.rotation.x = 0; }); } });
 }
 export { LIFE };

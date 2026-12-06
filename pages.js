@@ -11,12 +11,12 @@ const toast = (msg) => { let t = document.querySelector('.toast'); if (!t) { t =
 const copy = async (text) => { try { await navigator.clipboard.writeText(text); toast('Copied: ' + text); } catch { toast(text); } };
 
 if (page === 'projects') {
-  // cards dealt onto the board; the chips re-deal by kind; each card tilts toward the cursor
+  // cards dealt onto the board; the chips re-deal by kind; each card tilts toward the cursor; a click unfolds its dossier
   const board = document.getElementById('board'), tags = ['All', ...new Set(PROJECTS.map((p) => p.tag))];
-  board.innerHTML = PROJECTS.map((p, i) => `<article class="proj" data-tag="${esc(p.tag)}" style="--i:${i};--rot:${((i * 37) % 7 - 3) * 0.45}deg;--tape:${((i * 53) % 9 - 4)}deg;--fx:${((i * 71) % 5 - 2) * 30}px">
+  board.innerHTML = PROJECTS.map((p, i) => `<article class="proj" id="card-${p.id}" data-id="${p.id}" data-tag="${esc(p.tag)}" tabindex="0" role="button" aria-label="${esc(p.name)}: open details" style="--i:${i};--rot:${((i * 37) % 7 - 3) * 0.45}deg;--tape:${((i * 53) % 9 - 4)}deg;--fx:${((i * 71) % 5 - 2) * 30}px">
       <span class="tag">${esc(p.tag)}</span><h3>${esc(p.name)}</h3>${p.badge ? `<p class="badge">${esc(p.badge)}</p>` : ''}
-      <p>${esc(p.line)}</p><ul>${p.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
-      <div class="go">${p.live ? `<a href="${esc(p.live)}" target="_blank" rel="noopener">Live ↗</a>` : ''}${p.code ? `<a href="${esc(p.code)}" target="_blank" rel="noopener">Code ↗</a>` : '<span class="note">Code on request</span>'}</div></article>`).join('');
+      <p>${esc(p.line)}</p><ul>${p.stack.slice(0, 3).map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+      <span class="open">Open the file →</span></article>`).join('');
   const chips = document.getElementById('chips');
   chips.innerHTML = tags.map((t, i) => `<button class="chip" aria-pressed="${i === 0}">${esc(t)}</button>`).join('');
   chips.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return;
@@ -26,6 +26,32 @@ if (page === 'projects') {
   if (matchMedia('(hover: hover)').matches) board.addEventListener('pointermove', (e) => { const c = e.target.closest('.proj'); board.querySelectorAll('.proj').forEach((o) => { if (o !== c) { o.style.removeProperty('--tx'); o.style.removeProperty('--ty'); } });
     if (!c) return; const r = c.getBoundingClientRect(), u = (e.clientX - r.left) / r.width - 0.5, v = (e.clientY - r.top) / r.height - 0.5; c.style.setProperty('--ty', `${u * 10}deg`); c.style.setProperty('--tx', `${-v * 10}deg`); });
   board.addEventListener('pointerleave', () => board.querySelectorAll('.proj').forEach((o) => { o.style.removeProperty('--tx'); o.style.removeProperty('--ty'); }));
+
+  // the dossier: a folded paper file that opens over the board
+  const dlg = document.getElementById('dossier'), body = dlg.querySelector('.dossier-body');
+  let opener = null;
+  const open = (id, from = null) => {
+    const p = PROJECTS.find((x) => x.id === id); if (!p) return;
+    opener = from;
+    body.innerHTML = `${p.world ? `<figure class="d-world" style="background-image:url('${esc(p.world)}')"><figcaption>${esc(p.name)} · its paper world on the journey</figcaption></figure>` : ''}
+      <div class="d-text"><p class="kicker">${esc(p.tag)}${p.badge ? ' · ' + esc(p.badge) : ''}</p><h2 id="d-title">${esc(p.name)}</h2><p class="d-line">${esc(p.line)}</p>
+      ${p.problem ? `<p class="d-problem"><b>The problem.</b> ${esc(p.problem)}</p>` : ''}
+      ${p.how ? `<h3>How it works</h3><ol class="d-how">${p.how.map((h) => `<li>${esc(h)}</li>`).join('')}</ol>` : ''}
+      ${p.stats ? `<dl class="stats">${p.stats.map(([n, l]) => `<div><dt>${esc(n)}</dt><dd>${esc(l)}</dd></div>`).join('')}</dl>` : ''}
+      <ul class="d-stack">${p.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+      <div class="links">${p.live ? `<a class="btn primary" href="${esc(p.live)}" target="_blank" rel="noopener">Live demo ↗</a>` : ''}${p.code ? `<a class="btn${p.live ? '' : ' primary'}" href="${esc(p.code)}" target="_blank" rel="noopener">Code ↗</a>` : '<span class="note">Code on request</span>'}${p.world ? `<a class="btn" href="index.html#${esc(p.id === 'samvad' || p.id === 'drone' ? 'robotics' : p.id)}">See its world</a>` : ''}</div></div>`;
+    if (!dlg.open) dlg.showModal();
+    dlg.classList.remove('shut'); void dlg.offsetWidth; dlg.classList.add('opening');
+    if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  };
+  const shut = () => { dlg.classList.remove('opening'); dlg.classList.add('shut'); setTimeout(() => { dlg.close(); dlg.classList.remove('shut'); opener?.focus?.(); }, 320); history.replaceState(null, '', location.pathname); };
+  board.addEventListener('click', (e) => { const c = e.target.closest('.proj'); if (c) open(c.dataset.id, c); });
+  board.addEventListener('keydown', (e) => { const c = e.target.closest('.proj'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(c.dataset.id, c); } });
+  dlg.querySelector('.d-close').addEventListener('click', shut);
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); shut(); });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) shut(); });
+  const fromHash = () => { const id = location.hash.slice(1); if (id && PROJECTS.some((p) => p.id === id)) setTimeout(() => open(id, document.getElementById('card-' + id)), 500); };
+  fromHash(); addEventListener('hashchange', fromHash);
 }
 
 if (page === 'resume') {
