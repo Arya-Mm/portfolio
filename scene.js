@@ -602,13 +602,22 @@ const buildOne = (i) => { if (ZONES[i].built || (ONLY !== null && Number(ONLY) !
 // first paint fast: the first two worlds before the page shows, the rest one per idle slice afterwards (a capture,
 // ?p=, builds everything first so every frame is deterministic)
 const SYNC = ONLY !== null || QS.has('p');
-for (let i = 0; i < N; i++) if (SYNC || i < 1) buildOne(i);
+for (let i = 0; i < N; i++) if (SYNC) buildOne(i);
 export { buildOne };
-export function buildRest(done) {
-  const next = ZONES.findIndex((z) => !z.built);
-  if (next < 0 || ONLY !== null) return done?.();
-  const run = () => { buildOne(next); setTimeout(() => buildRest(done), 30); };
-  (window.requestIdleCallback ? requestIdleCallback(run, { timeout: 400 }) : setTimeout(run, 30));
+// the preloader builds every world before the page opens, one per task so the loader can paint between them
+export function buildRest(done, progress) {
+  const next = ZONES.findIndex((z) => !z.built && (ONLY === null || Number(ONLY) === ZONES.indexOf(z)));
+  if (next < 0) return done?.();
+  progress?.(next, 'start');
+  setTimeout(() => { buildOne(next); progress?.(next, 'done'); setTimeout(() => buildRest(done, progress), 16); }, 16);
+}
+// upload every printed sheet to the GPU now, so the first look at a far world never stalls on texture uploads
+export function prewarm() {
+  const seen = new Set();
+  H.scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of ms) for (const k of ['map', 'emissiveMap', 'normalMap', 'alphaMap']) { const t = m && m[k]; if (t && !seen.has(t)) { seen.add(t); try { H.renderer.initTexture(t); } catch (e) { /* uploads on first view instead */ } } } });
+  try { H.renderer.compile(H.scene, H.camera); } catch (e) { /* compiles on first view instead */ }
+  return seen.size;
 }
 
 // ---- 4. life: birds and cloud shadows everywhere; each world's own on top, shown only near it -----------------

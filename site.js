@@ -1,6 +1,6 @@
 // The journey page: scroll drives the camera through six worlds. Every world has its own way in: its own camera move,
 // its own order of rising, its own idle camera and its own way the text sheet arrives. The 3D world itself is scene.js.
-import { H, ZONES, SPACING, N, lives, buildRest } from './scene.js';
+import { H, ZONES, SPACING, N, lives, buildRest, prewarm } from './scene.js';
 import { polarCameraPos, smootherstep } from 'papercraft/lib/paper-motion.js';
 import { WORLDS } from './content.js';
 import { mountNav } from './nav.js';
@@ -76,6 +76,7 @@ function raise(i, open) {
 function driveWorlds() {
   ZONES.forEach((z, i) => {   // worlds out of frame are not drawn at all (draw calls and shadow passes stay small)
     const show = Math.abs(pS - i) < 1.55; if (z.shown !== show) { z.shown = show; for (const h of z.hinges) h.group.visible = show; } });
+  if (!document.body.classList.contains('ready') && FIXED === null) return;   // nothing rises behind the loader
   ZONES.forEach((z, i) => { if (!z.built) return; const d = Math.abs(pS - i); if (!z.open && d < 0.7) raise(i, true); else if (z.open && d > 1.3) raise(i, false); });
   for (const L of lives) L.life.group.visible = L.zone < 0 || Math.abs(pS - L.zone) < 0.85;
 }
@@ -138,4 +139,19 @@ if (CAPTURE) document.body.classList.add('capture');
 window.__site = { setP: (v) => { FIXED = v; pT = pS = v; } };   // review captures: hold the camera on a world
 
 H.start();
-const wait = () => (window.__papercraft?.ready ? (document.body.classList.add('ready'), setTimeout(() => buildRest(), 600)) : requestAnimationFrame(wait)); wait();
+// the preloader: every world is cut and printed before the page opens, so scrolling never waits
+const loader = document.getElementById('loading'), bar = loader?.querySelector('.bar i'), what = loader?.querySelector('.what'), strips = loader ? [...loader.querySelectorAll('.strips span')] : [];
+let opened = false;
+const open = () => { if (opened) return; opened = true; document.body.classList.add('ready'); };
+const progress = (i, phase) => {
+  const done = ZONES.filter((z) => z.built).length;
+  if (bar) bar.style.transform = `scaleX(${(done + (phase === 'start' ? 0.35 : 0)) / (N + 1)})`;
+  if (what) what.textContent = phase === 'start' ? `Cutting ${WORLDS[i].tab === 'Hello' ? 'the last world' : WORLDS[i].tab}…` : `${done} of ${N} worlds ready`;
+  if (phase === 'done' && strips[i]) strips[i].classList.add('up');
+};
+const finish = () => { if (what) what.textContent = 'Inking the last details…'; if (bar) bar.style.transform = `scaleX(${N / (N + 1)})`;
+  setTimeout(() => { prewarm(); if (bar) bar.style.transform = 'scaleX(1)'; setTimeout(open, 350); }, 30); };
+// a slow device can step in early: the camera waits at any world still being cut
+setTimeout(() => loader?.querySelector('.enter')?.removeAttribute('hidden'), 9000);
+loader?.querySelector('.enter')?.addEventListener('click', open);
+const wait = () => (window.__papercraft?.ready ? (FIXED !== null ? open() : buildRest(finish, progress)) : requestAnimationFrame(wait)); wait();

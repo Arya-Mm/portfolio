@@ -18,7 +18,16 @@
 <link rel="modulepreload" href="./vendor/three.core.js">
 </head>
 <body class="journey">
-<div id="loading" aria-hidden="true"><div class="fold"><span></span><span></span><span></span></div><p>Cutting the paper…</p><p class="sub">printing six worlds by hand, in your browser</p></div>
+<div id="loading" role="status" aria-live="polite">
+  <div class="loader-card">
+    <p class="kicker">Arya Mishra · portfolio</p>
+    <div class="strips" aria-hidden="true"><span>Origin</span><span>VajraWatch</span><span>Robotics</span><span>StructuraAI</span><span>DockClock</span><span>Hello</span></div>
+    <div class="bar" aria-hidden="true"><i></i></div>
+    <p class="what">Unfolding the paper…</p>
+    <p class="sub">Six worlds are cut and printed by hand in your browser, once. After this, everything is instant.</p>
+    <button class="btn enter" type="button" hidden>Enter now</button>
+  </div>
+</div>
 <header id="top"></header>
 <main id="ui"></main>
 <div id="scroller" tabindex="-1"><div id="scroll" aria-hidden="true"></div></div>
@@ -30,13 +39,13 @@
   // no WebGL, or the world failed to build: say so on paper and point to the pages that need no 3D
   (function () {
     var shown = false;
-    function fallback() { if (shown || document.body.classList.contains('ready')) return; shown = true;
+    function fallback() { if (shown || document.body.classList.contains('ready') || (window.__papercraft && window.__papercraft.ready)) return; shown = true;
       var l = document.getElementById('loading'); if (!l) return;
       l.innerHTML = '<div style="max-width:420px;padding:24px;text-align:center"><p style="font-size:22px;margin:0 0 10px">The paper world needs WebGL, which this browser can\'t run.</p><p style="margin:0 0 18px;opacity:.8">Everything is still here:</p><p><a href="projects.html" style="color:#efe2c6">Projects</a> · <a href="resume.html" style="color:#efe2c6">Résumé</a> · <a href="contact.html" style="color:#efe2c6">Contact</a></p></div>'; }
     var c = document.createElement('canvas'), ok = !!(window.WebGL2RenderingContext && c.getContext('webgl2'));
     if (!ok) addEventListener('DOMContentLoaded', fallback);
     addEventListener('error', function (e) { if (/three|scene|harness|site|paperkit/.test(e.filename || '')) setTimeout(fallback, 300); });
-    setTimeout(fallback, 45000);
+    setTimeout(fallback, 60000);   // only if the 3D never started; a slow build keeps its own loader
   })();
 </script>
 </body>
