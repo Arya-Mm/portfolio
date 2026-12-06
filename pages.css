@@ -157,3 +157,14 @@ body[data-page="experience"] { --world: url('assets/world-dockclock.webp'); }
   .thread { left: 14px; } .job { grid-template-columns: 1fr; } .job .pin { left: 14px; }
   .job-card, .job:nth-child(even) .job-card { grid-column: 1; margin: 0 0 0 34px; transform-origin: 0 0; }
 }
+
+/* résumé: the PDF itself pinned beside its contents */
+.resume-layout { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 28px; align-items: start; }
+.resume-layout .sheet-doc { max-width: none; margin: 0; }
+.pdf-card { position: sticky; top: 90px; display: grid; gap: 12px; padding: 16px; transform: rotate(-1.2deg); }
+.pdf-thumb { display: block; border-radius: 2px; overflow: hidden; box-shadow: 0 0 0 1px rgb(74 44 30 / .35), 3px 5px 8px rgb(50 28 16 / .25); transition: transform .4s var(--paper-up); }
+.pdf-thumb:hover { transform: translateY(-4px) rotate(1deg); } .pdf-thumb img { display: block; width: 100%; height: auto; }
+.pdf-card .note { margin: 0; font-size: 13px; font-style: italic; color: rgb(59 38 24 / .7); }
+.plink { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-left: 6px; }
+@media (max-width: 900px) { .resume-layout { grid-template-columns: 1fr; } .pdf-card { position: static; max-width: 360px; margin: 0 auto; transform: none; } }
+@media print { .pdf-card { display: none; } .resume-layout { display: block; } }

@@ -8,7 +8,7 @@ export const PROFILE = {
   email: 'aryamishra828@gmail.com',
   github: 'https://github.com/Arya-Mm',
   linkedin: 'https://www.linkedin.com/in/aryamm',
-  resumePdf: '',                         // a PDF here would publish your phone number; the résumé page prints itself instead
+  resumePdf: 'Arya_Mishra_Resume.pdf',   // the résumé page's Download button (note: this PDF includes your phone number)
 };
 
 // the journey: one entry per world, in scroll order (scene.js builds the same six worlds in the same order)
@@ -47,10 +47,10 @@ export const PROJECTS = [
     problem: 'Glacial lakes in the Himalaya can burst with hours of warning, and the villages below hear about it too late.',
     how: ['A deterministic risk engine scores 8 satellite, weather and seismic signals in under 10 ms', 'LangGraph agents explain the risk; a Skeptic agent challenges every alarm', 'A Neo4j graph maps each lake to the villages and plants it threatens', 'Voice alerts in Nepali for the people downstream'],
     stats: [['48 h', 'built'], ['87%', 'precision'], ['<10 ms', 'scoring']] },
-  { id: 'dockclock', name: 'DockClock', line: 'Agentic payments that settle truck detention on PayPal.', tag: 'AI', badge: 'PayPal AI Hackathon', world: 'assets/world-dockclock.webp', stack: ['TypeScript', 'PayPal APIs', 'Agents'], code: GH + 'DockClock', live: 'https://dockclock-roan.vercel.app',
+  { id: 'dockclock', name: 'DockClock', line: 'Agentic payments that settle truck detention on PayPal.', tag: 'AI', badge: 'PayPal AI Hackathon', world: 'assets/world-dockclock.webp', stack: ['Next.js', 'TypeScript', 'Postgres', 'PayPal APIs', 'Gemini', 'Playwright'], code: GH + 'DockClock', live: 'https://dockclock-roan.vercel.app',
     problem: 'Truck drivers wait hours at loading docks unpaid; fewer than half of detention invoices ever get paid.',
-    how: ['A PayPal hold is placed when the load is dispatched', 'The wait is measured from evidence: geofence, gate log, check-in, photos', 'Agents choose from typed actions; a mandate guard approves or blocks each one', 'The AI reads, code decides, PayPal executes. No model output becomes a money amount'],
-    stats: [['8', 'judge scenarios'], ['0', 'AI-set amounts']] },
+    how: ['A PayPal hold is placed when the load is dispatched', 'The wait is measured from evidence: geofence, gate log, check-in, photos', 'Agents choose from typed actions; a mandate guard approves or blocks each one', 'The AI reads, code decides, PayPal executes. No model output becomes a money amount', 'Every decision lands in a hash-chained ledger; webhooks are signature-verified, writes idempotent'],
+    stats: [['85', 'automated tests'], ['12', 'red-team attacks'], ['10', 'PayPal APIs']] },
   { id: 'structura', name: 'StructuraAI', line: 'Structural drawings to schedules, risk and buildability.', tag: 'AI', world: 'assets/world-structura.webp', stack: ['Python', 'NetworkX', 'Ollama', 'Plotly', 'Streamlit'], code: GH + 'Goggins',
     problem: 'Construction plans are read by hand, and conflicts surface on site, where they are most expensive.',
     how: ['Blueprint to a digital structural twin', 'A dependency graph becomes an executable schedule', 'Risk propagation and buildability scoring, with what-if changes', 'A local LLM explains each decision, fully offline'],
@@ -96,21 +96,42 @@ export const PROJECTS = [
 // Contract = paid startup work done outside a formal employment listing (not on LinkedIn); keep these exactly as you would
 // describe them in a reference or background check.
 export const EXPERIENCE = [
-  { role: 'Contributor', org: 'theboringeducation', when: 'Sep 2026 – now', where: 'Remote', type: 'Current', points: [], stack: [] },   // TODO(Arya): one line on what you do here
-  { role: 'Startup Incubatee', org: 'Wadhwani Foundation · Liftoff', when: 'Jul 2025 – now', where: 'Remote', type: 'Program', points: ['Selected for the Liftoff entrepreneurship program: business strategy, validation, go-to-market.'], stack: [] },
-  { role: 'Technical Team Lead', org: 'E-Cell GHRCEM', when: 'Jul 2025 – Jan 2026', where: 'Pune', type: 'Leadership', points: ['Led the technical team; campus ambassador alongside.', 'Team member before that, from Sep 2024.'], stack: ['Full-stack', 'ML'] },
-  { role: 'Software Developer', org: 'Team Abhyuday Racing', when: 'Jan 2025 – Jan 2026', where: 'Hybrid', type: 'Part-time', points: ['Software on embedded GPUs for the team’s vehicle.'], stack: ['Jetson', 'CUDA'] },   // TODO(Arya): confirm or sharpen this line
-  { role: 'Full-Stack Developer', org: 'Nectarguard Pvt. Ltd.', when: 'Dec 2024 – May 2025', where: 'Remote', type: 'Contract', points: ['Cut P99 dashboard latency 40% across 50+ nodes by tracing an N+1 query in Cassandra and rewriting it as batch reads.', 'Shipped a B2B/B2C platform for 3 business verticals with multi-tier RBAC and real-time sync; zero downtime since launch.'], stack: ['React', 'Cassandra', 'RBAC'] },
-  { role: 'AI Engineer Intern', org: 'Miti Pvt. Ltd.', when: 'Jun 2024 – Dec 2024', where: 'Remote', type: 'Contract', points: ['Removed 80% of a manual workflow (~15 person-hours a week) with ML classification plus rule-based automation.', 'Held a live D2C platform at 99.9% uptime with load balancing and automated failover tests.'], stack: ['ML', 'Node', 'Firebase'] },
-  { role: 'Full-Stack Developer', org: 'Diycam Pvt. Ltd.', when: 'Jan 2024 – Jun 2024', where: 'Remote', type: 'Contract', points: ['Real-time WebSocket service streaming IoT camera data to a cloud dashboard at under 100 ms.', 'Cut React load time 30% by fixing re-render bottlenecks.'], stack: ['WebSockets', 'React', 'IoT'] },
-  { role: 'Frontend + Backend Developer Intern', org: 'Ease My AI Pvt. Ltd.', when: 'Jun 2023 – Dec 2023', where: 'Mumbai', type: 'Internship', points: ['Shipped 3 feature releases in 6 months (React, PHP, SQL) with third-party AI API integrations.'], stack: ['React', 'PHP', 'SQL'] },
+  { role: 'Contributor', org: 'theboringeducation', when: 'Sep 2026 – now', where: 'Remote · full-time', type: 'Current', src: 'LinkedIn', points: [], stack: [] },
+  { role: 'Startup Incubatee', org: 'Wadhwani Foundation', when: 'Jul 2025 – now', where: 'India · remote', type: 'Program', src: 'LinkedIn', points: ['Cohort member, Liftoff Entrepreneurship Program (Jul 2025 – Oct 2026).'], stack: ['Business strategy', 'Analytical skills'] },
+  { role: 'ISTE Student Member', org: 'The Indian Society for Technical Education', when: 'Jan 2026 – now', where: 'India', type: 'Membership', src: 'LinkedIn', points: [], stack: [] },
+  { role: 'Technical Team Lead', org: 'E-Cell GHRCEM', when: 'Jul 2025 – Jan 2026', where: 'Pune · hybrid', type: 'Leadership', src: 'LinkedIn', points: ['Also Campus Ambassador, Jul 2025 – Feb 2026.'], stack: ['Full-stack development', 'Machine learning'] },
+  { role: 'Software Developer', org: 'Team Abhyuday Racing', when: 'Jan 2025 – Jan 2026', where: 'India · hybrid · part-time', type: 'Part-time', src: 'LinkedIn', points: [], stack: ['Jetson', 'CUDA'] },
+  { role: 'Technical Team Member', org: 'E-Cell GHRCEM', when: 'Sep 2024 – Jul 2025', where: 'Pune · on-site', type: 'Leadership', src: 'LinkedIn', points: [], stack: ['React'] },
+  { role: 'Full-Stack Developer', org: 'Nectarguard Pvt. Ltd.', when: 'Dec 2024 – May 2025', where: 'Remote', type: 'Contract', src: 'Résumé', points: ['Cut P99 dashboard latency 40% across 50+ nodes by tracing the slowdown to an N+1 query in the Cassandra data layer and rewriting it as batch reads.', 'Shipped a B2B/B2C platform serving 3 business verticals with zero downtime since launch: React.js and Cassandra with multi-tier role-based access and real-time sync.'], stack: ['React', 'Cassandra', 'RBAC'] },
+  { role: 'AI Engineer Intern', org: 'Miti Pvt. Ltd.', when: 'Jun 2024 – Dec 2024', where: 'Remote', type: 'Contract', src: 'Résumé', points: ['Kept a live D2C platform at 99.9% uptime by adding load balancing and automated failover tests (React.js, Node.js, Firebase).', 'Removed 80% of a manual workflow (about 15 person-hours a week) by deploying ML classification with rule-based automation.'], stack: ['ML', 'Node.js', 'Firebase'] },
+  { role: 'Full-Stack Developer', org: 'Diycam Pvt. Ltd.', when: 'Jan 2024 – Jun 2024', where: 'Remote', type: 'Contract', src: 'Résumé', points: ['Delivered sub-100ms camera-to-dashboard latency with a real-time WebSocket service for IoT cameras, and cut React load time by 30%.'], stack: ['WebSockets', 'React', 'IoT'] },
+  { role: 'Frontend + Backend Developer Intern', org: 'Ease My AI Pvt. Ltd.', when: 'Jun 2023 – Dec 2023', where: 'Mumbai · on-site', type: 'Internship', src: 'LinkedIn + résumé', points: ['Shipped 3 feature releases in 6 months (React, PHP, SQL) in Agile sprints, integrating third-party AI APIs.'], stack: ['React', 'PHP', 'SQL'] },
 ];
 export const MENTORING = ['Mentor, Nepal National Hackathon (all 7 provinces)', 'Mentor on an EU-funded digital-skills program', 'KU special guest'];
 
+// the résumé page shows exactly what the PDF says (Arya_Mishra_Resume.pdf), section by section
 export const RESUME = {
-  summary: 'Backend and applied-AI engineer with 2+ years across four startups. I build LLM-powered multi-agent pipelines and the backend systems around them, and I root-cause why systems misbehave in production. DeerHack 2026 International Champion; 7× hackathon winner.',
-  education: [['B.Tech Computer Engineering (AI minor)', 'G.H. Raisoni College of Engineering & Management, Pune', '2023 – 2027', 'CGPA 9.1']],
-  wins: ['DeerHack 2026: International Champion (VajraWatch)', '6× national hackathon winner (AI, IoT, full-stack)', 'Mentor, Nepal National Hackathon (7 provinces)', 'Mentor on an EU-funded digital-skills program'],
-  skills: [['AI', 'LangGraph multi-agent · tool-calling · guardrails · NVIDIA NIM · Ollama · XGBoost · PyTorch · YOLO'], ['Backend', 'Python · TypeScript · FastAPI · Node · WebSockets · RBAC'], ['Data', 'Postgres · MongoDB · Redis · Cassandra · MySQL'], ['Reliability', 'root-cause debugging · failover tests · CI/CD · Docker · AWS'], ['Systems', 'ROS · CUDA · C++ · Unity · Blender']],
-  certs: ['HackerRank: Software Engineer Intern', 'HackerRank: SQL (Advanced)', 'HackerRank: REST API (Intermediate)', 'HackerRank: Python'],
+  title: 'Software Engineer | AI Agents, Backend & Reliability',
+  where: 'Pune, India (Remote, can overlap PT / CST)',
+  summary: 'Backend and applied-AI engineer with 2+ years across four startups. I build LLM-powered multi-agent pipelines (LangGraph, tool-calling, fallbacks when a model or data source fails) and the backend systems around them: real-time services, APIs and data stores including MongoDB and Redis. My strength is root-causing why a system misbehaves in production and proving the fix: cut P99 latency 40% by tracing an N+1 query, and held a live platform at 99.9% uptime with automated failover tests. B.Tech Computer Engineering (AI Minor), CGPA 9.1, graduating June 2027; DeerHack 2026 International Champion.',
+  skills: [
+    ['AI Agents & LLMs', 'Multi-agent systems (LangGraph), LLM integration and tool-calling, agent fallback handling, guardrails and red-team testing (prompt injection), NVIDIA NIM, Ollama (local LLMs), NLP, XGBoost, PyTorch, TensorFlow, Computer Vision (OpenCV, YOLO)'],
+    ['Backend', 'Python, Java, JavaScript/TypeScript, C++, SQL; FastAPI, Node.js, Express.js, REST APIs, WebSockets, role-based access control'],
+    ['Data', 'MongoDB, Redis, PostgreSQL, MySQL, Apache Cassandra; query profiling and batch-read optimisation'],
+    ['Reliability & Testing', 'Root-cause debugging, latency analysis, automated failover tests, load balancing, CI/CD (GitHub Actions), Docker, Linux, AWS (EC2, S3, Lambda), Git'],
+  ],
+  // the résumé's own experience list (the four startup roles)
+  experience: ['Nectarguard Pvt. Ltd.', 'Miti Pvt. Ltd.', 'Diycam Pvt. Ltd.', 'Ease My AI Pvt. Ltd.'],
+  projects: [
+    { name: 'DockClock — Guard-Railed AI Agents Settling Payments on PayPal', badge: 'PayPal AI Hackathon 2026', links: [['GitHub', GH + 'DockClock'], ['Live demo', 'https://dockclock-web.onrender.com/judge']], points: [
+      'Why: truck drivers are held unpaid at 39% of stops and under half of detention invoices get paid, a ~$15B/yr problem (ATRI 2024). What: DockClock places a PayPal hold at dispatch, measures the wait from evidence, and pays the driver at the gate automatically, with a dispute-defence pack if challenged.',
+      'Made AI agents safe to move money: agents pick only from typed action menus, a mandate guard allows, blocks or escalates every action, and each decision lands in a hash-chained ledger. 12 red-team attack tests (prompt injection via documents, tampered plans, double-accepts, over-budget spend) check that no model output becomes a money amount.',
+      'Production-grade build: Next.js, TypeScript, Postgres; 10 PayPal sandbox APIs with idempotent writes, signature-verified webhooks and nightly reconciliation; 85 automated tests incl. Playwright end-to-end; Gemini with model rotation, a daily spend cap and deterministic fallbacks.'] },
+    { name: 'VajraWatch — Multi-Agent Early Warning System', badge: 'DeerHack 2026, 1st (Intl.)', links: [['GitHub', GH + 'VAJRAWATCH-CORE']], points: [
+      'Raises a risk-scored hazard alert within 8 seconds from a FastAPI + LangGraph multi-agent pipeline that fuses live satellite, weather and seismic data and scores risk with XGBoost plus an LLM agent. Won 1st among international teams in a 48-hour build.',
+      'Kept alerts flowing when a model or data source fails through graceful fallbacks around NVIDIA FourCastNet NIM and multilingual voice alerts (ElevenLabs).'] },
+  ],
+  education: ['B.Tech, Computer Engineering (AI Minor) — G.H. Raisoni College of Engineering, Pune', 'June 2027 | CGPA 9.1'],
+  awards: 'International Champion, DeerHack 2026 (Nepal); 6x national hackathon winner; mentor, Nepal National Hackathon (7 provinces).',
+  certs: ['Software Engineer Intern (HackerRank, Mar 2026)', 'SQL (Advanced) (HackerRank, Mar 2026)', 'REST API (Intermediate) (HackerRank, Mar 2026)', 'Python (HackerRank, Mar 2026)'],
 };

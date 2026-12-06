@@ -72,26 +72,26 @@ if (page === 'experience') {
 }
 
 if (page === 'resume') {
-  // the sheet prints itself, section by section, as it scrolls into view
+  // the résumé as the PDF says it, printed onto the sheet section by section as it scrolls into view
   const R = RESUME, doc = document.getElementById('doc');
   const sec = (title, body) => `<section class="doc-sec print-in"><h2>${title}</h2><div>${body}</div></section>`;
-  doc.innerHTML = `<header class="doc-top print-in"><div><h1>${esc(PROFILE.name)}</h1><p class="role">${esc(PROFILE.role)}</p></div>
-      <div class="contact">${esc(PROFILE.city)}<br><a href="mailto:${esc(PROFILE.email)}">${esc(PROFILE.email)}</a><br><a href="${esc(PROFILE.github)}" target="_blank" rel="noopener">github.com/Arya-Mm</a> · <a href="${esc(PROFILE.linkedin)}" target="_blank" rel="noopener">linkedin.com/in/aryamm</a></div></header>
+  const job = (x) => `<div class="row"><div><b>${esc(x.role)}</b> <span class="t">${esc(x.type)}</span><br><span>${esc(x.org)} · ${esc(x.where)}</span>${x.points.length ? `<ul>${x.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</div><time>${esc(x.when)}</time></div>`;
+  const onResume = EXPERIENCE.filter((x) => R.experience.includes(x.org)), linkedInOnly = EXPERIENCE.filter((x) => !R.experience.includes(x.org));
+  doc.innerHTML = `<header class="doc-top print-in"><div><h1>${esc(PROFILE.name)}</h1><p class="role">${esc(R.title)}</p></div>
+      <div class="contact">${esc(R.where)}<br><a href="mailto:${esc(PROFILE.email)}">${esc(PROFILE.email)}</a><br><a href="${esc(PROFILE.linkedin)}" target="_blank" rel="noopener">linkedin.com/in/aryamm</a> · <a href="${esc(PROFILE.github)}" target="_blank" rel="noopener">github.com/Arya-Mm</a></div></header>
     ${sec('Summary', `<p style="margin:0">${esc(R.summary)}</p>`)}
-    ${sec('Experience', EXPERIENCE.map((x) => `<div class="row"><div><b>${esc(x.role)}</b> <span class="t">${esc(x.type)}</span><br><span>${esc(x.org)} · ${esc(x.where)}</span>${x.points.length > 1 || x.type === 'Contract' || x.type === 'Internship' ? `<ul>${x.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</div><time>${esc(x.when)}</time></div>`).join(''))}
-    ${sec('Projects', PROJECTS.slice(0, 6).map((p) => `<div class="row"><div><b>${esc(p.name)}</b>${p.badge ? ` <span>· ${esc(p.badge)}</span>` : ''}<br><span>${esc(p.line)}</span></div><time>${esc(p.stack.slice(0, 2).join(' · '))}</time></div>`).join(''))}
-    ${sec('Education', R.education.map(([deg, school, when, note]) => `<div class="row"><div><b>${esc(deg)}</b><br><span>${esc(school)} · ${esc(note)}</span></div><time>${esc(when)}</time></div>`).join(''))}
-    ${sec('Recognition', `<ul>${R.wins.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>`)}
     ${sec('Skills', `<dl>${R.skills.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`)}
+    ${sec('Experience', onResume.map(job).join(''))}
+    ${sec('Projects', R.projects.map((p) => `<div class="row"><div><b>${esc(p.name)}</b> ${p.links.map(([t, h]) => `<a class="plink" href="${esc(h)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' ')}<ul>${p.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div><time>${esc(p.badge)}</time></div>`).join(''))}
+    ${sec('Education & awards', `<div class="row"><div><b>${esc(R.education[0])}</b><ul><li>${esc(R.awards)}</li></ul></div><time>${esc(R.education[1])}</time></div>`)}
+    ${sec('Also on LinkedIn', linkedInOnly.map(job).join(''))}
     ${sec('Certificates', `<ul>${R.certs.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>`)}`;
   // (a fully clipped element never counts as intersecting, so the check reads positions instead)
   const parts = [...doc.querySelectorAll('.print-in')];
   parts.forEach((el, i) => { el.style.transitionDelay = `${Math.min(i, 3) * 0.12}s`; });
   const reveal = () => { for (const el of parts) if (!el.classList.contains('seen') && el.getBoundingClientRect().top < innerHeight * 0.92) el.classList.add('seen'); };
   addEventListener('scroll', reveal, { passive: true }); addEventListener('resize', reveal); requestAnimationFrame(() => setTimeout(reveal, 150));
-  const pdf = document.getElementById('pdf');
-  if (PROFILE.resumePdf) { pdf.href = PROFILE.resumePdf; pdf.setAttribute('download', ''); pdf.textContent = 'Download PDF'; }
-  else pdf.addEventListener('click', (e) => { e.preventDefault(); doc.querySelectorAll('.print-in').forEach((el) => el.classList.add('seen')); setTimeout(() => window.print(), 50); });
+  for (const a of document.querySelectorAll('[data-pdf]')) { a.href = PROFILE.resumePdf; if (a.dataset.pdf === 'download') a.setAttribute('download', 'Arya_Mishra_Resume.pdf'); }
 }
 
 if (page === 'contact') {
