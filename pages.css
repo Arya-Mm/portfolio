@@ -82,7 +82,7 @@ body.page { min-height: 100vh; background-color: #cdbf9f; background-image: var(
   body.page { padding-top: 112px; }
   .doc-sec { grid-template-columns: 1fr; } .doc-top .contact { text-align: left; }
   .doc-sec .row { grid-template-columns: 1fr; } .doc-sec .row time { text-align: left; }
-  .envelope { margin-top: 250px; aspect-ratio: 4 / 3; } .envelope.open .letter { transform: translateY(-70%); } .letter { padding: 18px; }
+  .envelope { margin-top: 290px; aspect-ratio: 4 / 3; } .envelope.open .letter { transform: translateY(-70%); } .letter { padding: 18px; }
 }
 @media print {
   body.page { background: none; padding: 0; } #top, .doc-actions, .page-head { display: none !important; }
@@ -168,3 +168,6 @@ body[data-page="experience"] { --world: url('assets/world-dockclock.webp'); }
 .plink { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-left: 6px; }
 @media (max-width: 900px) { .resume-layout { grid-template-columns: 1fr; } .pdf-card { position: static; max-width: 360px; margin: 0 auto; transform: none; } }
 @media print { .pdf-card { display: none; } .resume-layout { display: block; } }
+.letter .polaroid { right: -60px; top: -80px; width: 176px; transform: rotate(-6deg); }
+.letter h1, .letter .lead { padding-right: 120px; }
+@media (max-width: 700px) { .letter .polaroid { width: 104px; right: -4px; top: -34px; } .letter h1, .letter .lead { padding-right: 56px; } }

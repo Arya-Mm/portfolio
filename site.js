@@ -100,7 +100,7 @@ const sheets = WORLDS.map((w, i) => {
   const ext = (h) => (/^https?:/.test(h) ? ' target="_blank" rel="noopener"' : '');
   el.innerHTML = `<div class="card">
     <p class="kicker">${esc(w.kicker)}</p>
-    ${i === 0 ? `<h1 class="name">Arya Mishra</h1>` : `<h2>${esc(w.tab)}</h2>`}
+    ${i === 0 ? `<figure class="polaroid" aria-hidden="false"><img src="assets/arya.webp" alt="Arya Mishra" width="520" height="520"><figcaption>hi, I’m Arya</figcaption></figure><h1 class="name">Arya Mishra</h1>` : `<h2>${esc(w.tab)}</h2>`}
     <p class="lead">${esc(w.title)}</p>
     ${w.stats.length ? `<dl class="stats">${w.stats.map(([n, l]) => `<div><dt>${esc(n)}</dt><dd>${esc(l)}</dd></div>`).join('')}</dl>` : ''}
     <div class="links">${w.links.map(([t, h], k) => `<a class="btn${k === 0 ? ' primary' : ''}" href="${esc(h)}"${ext(h)}>${esc(t)}</a>`).join('')}</div>
