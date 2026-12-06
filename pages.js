@@ -61,7 +61,7 @@ if (page === 'experience') {
       <span class="pin" aria-hidden="true"></span>
       <article class="job-card"><header><span class="jb b-${x.type.toLowerCase().replace(/[^a-z]/g, '')}">${esc(x.type)}</span><time>${esc(x.when)}</time></header>
         <h3>${esc(x.role)}</h3><p class="org">${esc(x.org)} · ${esc(x.where)}</p>
-        <ul class="pts">${x.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+        ${x.points.length ? `<ul class="pts">${x.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
         ${x.stack.length ? `<ul class="stk">${x.stack.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</article></li>`).join('');
   document.getElementById('mentoring').innerHTML = MENTORING.map((m) => `<li>${esc(m)}</li>`).join('');
   const jobs = [...list.querySelectorAll('.job')], thread = document.querySelector('.thread i');
