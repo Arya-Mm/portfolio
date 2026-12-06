@@ -129,3 +129,31 @@ body[data-page="contact"]::before { position: fixed; height: 100vh; -webkit-mask
 .d-stack { list-style: none; padding: 0; margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 5px; } .d-stack li { font-size: 12.5px; padding: 3px 8px 2px; border-radius: 2px; background: #e3d2ad; box-shadow: inset 0 0 0 1px rgb(74 44 30 / .35); }
 .d-text .note { font-style: italic; font-size: 14px; align-self: center; }
 @media (max-width: 760px) { .dossier-body { grid-template-columns: 1fr; } .d-world { min-height: 190px; border-right: 0; border-bottom: 1px solid rgb(74 44 30 / .3); } .d-text { padding: 20px; } }
+
+/* ---- Experience: cards hung on one thread, swinging down off their pins as the thread draws ---- */
+body[data-page="experience"] { --world: url('assets/world-dockclock.webp'); }
+.tl-wrap { position: relative; max-width: 980px; margin: 10px auto 0; }
+.thread { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; transform: translateX(-50%); background: rgb(59 38 24 / .12); border-radius: 2px; }
+.thread i { position: absolute; inset: 0; background: var(--accent); transform-origin: 50% 0; transform: scaleY(0); border-radius: 2px; transition: transform .2s linear; }
+.timeline { list-style: none; margin: 0; padding: 10px 0 30px; display: grid; gap: 26px; }
+.job { position: relative; display: grid; grid-template-columns: 1fr 1fr; }
+.job .pin { position: absolute; left: 50%; top: 22px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e8846a, #a4512f 60%, #6a2e18); box-shadow: 1px 2px 2px rgb(40 20 10 / .45); z-index: 2; }
+.job-card { grid-column: 1; margin-right: 34px; padding: 18px 20px 16px; border-radius: 3px 6px 4px 5px; transform-origin: 100% 0; transform: rotate(calc(var(--sw) * 14deg)) translateY(-10px); opacity: 0;
+  background-color: var(--page); background-image: var(--paper, none); background-blend-mode: multiply; box-shadow: var(--cut), 1px 2px 0 var(--edge), var(--contact), var(--cast);
+  transition: transform 1s var(--paper-up), opacity .3s; }
+.job:nth-child(even) .job-card { grid-column: 2; margin: 0 0 0 34px; transform-origin: 0 0; }
+.job.in .job-card { opacity: 1; transform: rotate(calc(var(--sw) * -.6deg)); }
+.job-card header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.job-card time { font-style: italic; font-size: 14px; color: rgb(59 38 24 / .8); white-space: nowrap; }
+.jb { font: 600 10.5px/1 var(--serif); letter-spacing: .14em; text-transform: uppercase; color: var(--core); padding: 5px 8px 4px; border-radius: 2px; background: #6a5a3a; }
+.jb.b-contract { background: var(--accent); } .jb.b-internship { background: var(--teal); } .jb.b-leadership { background: #7a4a7a; } .jb.b-program { background: #8a6a2a; } .jb.b-current { background: #3f7a4a; } .jb.b-parttime { background: #4a5a7a; }
+.job-card h3 { margin: 0; font-size: 22px; line-height: 1.15; } .job-card .org { margin: 2px 0 8px; font-style: italic; color: rgb(59 38 24 / .8); }
+.job-card .pts { margin: 0 0 8px; padding-left: 18px; font-size: 15.5px; line-height: 1.45; } .job-card .pts li { margin-bottom: 4px; }
+.job-card .stk { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; } .job-card .stk li { font-size: 12px; padding: 2px 7px 1px; border-radius: 2px; background: #e3d2ad; box-shadow: inset 0 0 0 1px rgb(74 44 30 / .35); }
+.mentor { max-width: 640px; margin: 20px auto 0; } .mentor h2 { margin: 0 0 8px; font-size: 24px; } .mentor ul { margin: 0 0 16px; padding-left: 18px; }
+.doc-sec .row .t { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.doc-sec .row ul { margin: 4px 0 0; padding-left: 16px; font-size: 14.5px; }
+@media (max-width: 760px) {
+  .thread { left: 14px; } .job { grid-template-columns: 1fr; } .job .pin { left: 14px; }
+  .job-card, .job:nth-child(even) .job-card { grid-column: 1; margin: 0 0 0 34px; transform-origin: 0 0; }
+}

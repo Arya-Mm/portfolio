@@ -5,18 +5,18 @@ export const PROFILE = {
   name: 'Arya Mishra',
   role: 'AI engineer · multi-agent systems · robotics',
   city: 'Pune, India',
-  email: 'aryamishra101211@gmail.com',
+  email: 'aryamishra828@gmail.com',
   github: 'https://github.com/Arya-Mm',
   linkedin: 'https://www.linkedin.com/in/aryamm',
-  resumePdf: '',                         // TODO: drop resume.pdf in this folder and put 'resume.pdf' here (the page prints itself until then)
+  resumePdf: '',                         // a PDF here would publish your phone number; the résumé page prints itself instead
 };
 
 // the journey: one entry per world, in scroll order (scene.js builds the same six worlds in the same order)
 export const WORLDS = [
   { id: 'origin', tab: 'Origin', kicker: 'Pune · open to work', fx: 'fold',
     title: 'I build AI that decides, and code that keeps it honest.',
-    stats: [['7×', 'hackathon wins'], ['1st', 'DeerHack 2026'], ['9.1', 'CGPA']],
-    links: [['Scroll ↓', '#vajrawatch'], ['Projects', 'projects.html']] },
+    stats: [['2+ yrs', '4 startups'], ['7×', 'hackathon wins'], ['9.1', 'CGPA']],
+    links: [['Scroll ↓', '#vajrawatch'], ['Experience', 'experience.html']] },
   { id: 'vajrawatch', tab: 'VajraWatch', kicker: 'DeerHack 2026 · champion', fx: 'slide',
     title: 'Glacial-lake flood warnings, decided by agents.',
     stats: [['48 h', 'built'], ['<10 ms', 'risk score'], ['87%', 'precision']],
@@ -33,10 +33,10 @@ export const WORLDS = [
     title: 'Drivers get paid for the wait.',
     stats: [['AI reads', 'code decides'], ['PayPal', 'executes']],
     links: [['Details', 'projects.html#dockclock'], ['Live', 'https://dockclock-roan.vercel.app']] },
-  { id: 'contact', tab: 'Hello', kicker: 'Open to work', fx: 'letter',
-    title: 'Let’s build something.',
+  { id: 'contact', tab: 'Hello', kicker: 'Remote · contract · Pune · Mumbai · Bengaluru', fx: 'letter',
+    title: 'Let’s build something. Open to roles and contract work, remote or anywhere in India.',
     stats: [],
-    links: [['Contact', 'contact.html'], ['Résumé', 'resume.html'], ['All projects', 'projects.html']] },
+    links: [['Contact', 'contact.html'], ['Experience', 'experience.html'], ['All projects', 'projects.html']] },
 ];
 
 // the projects page: one line each; tag drives the filter
@@ -92,18 +92,25 @@ export const PROJECTS = [
     how: ['Each swing cuts the mesh along the blade’s plane', 'Cut faces are capped; loose halves fall with physics', 'Score race against a countdown, bombs included'] },
 ];
 
+// the experience page (and the résumé): newest first. type is the badge on each card.
+// Contract = paid startup work done outside a formal employment listing (not on LinkedIn); keep these exactly as you would
+// describe them in a reference or background check.
+export const EXPERIENCE = [
+  { role: 'Contributor', org: 'theboringeducation', when: 'Sep 2026 – now', where: 'Remote', type: 'Current', points: ['Builds and reviews learning content for developers.'], stack: [] },
+  { role: 'Startup Incubatee', org: 'Wadhwani Foundation · Liftoff', when: 'Jul 2025 – now', where: 'Remote', type: 'Program', points: ['Selected for the Liftoff entrepreneurship program: business strategy, validation, go-to-market.'], stack: [] },
+  { role: 'Technical Team Lead', org: 'E-Cell GHRCEM', when: 'Jul 2025 – Jan 2026', where: 'Pune', type: 'Leadership', points: ['Led the technical team; campus ambassador alongside.', 'Team member before that, from Sep 2024.'], stack: ['Full-stack', 'ML'] },
+  { role: 'Software Developer', org: 'Team Abhyuday Racing', when: 'Jan 2025 – Jan 2026', where: 'Hybrid', type: 'Part-time', points: ['Software for the racing team’s vehicle systems on embedded GPUs.'], stack: ['Jetson', 'CUDA'] },
+  { role: 'Full-Stack Developer', org: 'Nectarguard Pvt. Ltd.', when: 'Dec 2024 – May 2025', where: 'Remote', type: 'Contract', points: ['Cut P99 dashboard latency 40% across 50+ nodes by tracing an N+1 query in Cassandra and rewriting it as batch reads.', 'Shipped a B2B/B2C platform for 3 business verticals with multi-tier RBAC and real-time sync; zero downtime since launch.'], stack: ['React', 'Cassandra', 'RBAC'] },
+  { role: 'AI Engineer Intern', org: 'Miti Pvt. Ltd.', when: 'Jun 2024 – Dec 2024', where: 'Remote', type: 'Contract', points: ['Removed 80% of a manual workflow (~15 person-hours a week) with ML classification plus rule-based automation.', 'Held a live D2C platform at 99.9% uptime with load balancing and automated failover tests.'], stack: ['ML', 'Node', 'Firebase'] },
+  { role: 'Full-Stack Developer', org: 'Diycam Pvt. Ltd.', when: 'Jan 2024 – Jun 2024', where: 'Remote', type: 'Contract', points: ['Real-time WebSocket service streaming IoT camera data to a cloud dashboard at under 100 ms.', 'Cut React load time 30% by fixing re-render bottlenecks.'], stack: ['WebSockets', 'React', 'IoT'] },
+  { role: 'Frontend + Backend Developer Intern', org: 'Ease My AI Pvt. Ltd.', when: 'Jun 2023 – Dec 2023', where: 'Mumbai', type: 'Internship', points: ['Shipped 3 feature releases in 6 months (React, PHP, SQL) with third-party AI API integrations.'], stack: ['React', 'PHP', 'SQL'] },
+];
+export const MENTORING = ['Mentor, Nepal National Hackathon (all 7 provinces)', 'Mentor on an EU-funded digital-skills program', 'KU special guest'];
+
 export const RESUME = {
-  summary: 'AI engineer building multi-agent systems, robotics and the infrastructure under them. 7× hackathon winner, DeerHack 2026 International Champion.',
-  experience: [
-    ['Contributor', 'theboringeducation', 'Sep 2026 – now', 'Remote'],
-    ['Startup Incubatee', 'Wadhwani Foundation · Liftoff', 'Jul 2025 – now', 'Remote'],
-    ['Technical Team Lead', 'E-Cell GHRCEM', 'Jul 2025 – Jan 2026', 'Pune'],
-    ['Software Developer', 'Team Abhyuday Racing', 'Jan 2025 – Jan 2026', 'Jetson · CUDA'],
-    ['Technical Team Member', 'E-Cell GHRCEM', 'Sep 2024 – Jul 2025', 'React'],
-    ['Frontend Developer (Intern)', 'Ease My AI', 'Jun – Jul 2023', 'Mumbai'],
-  ],
+  summary: 'Backend and applied-AI engineer with 2+ years across four startups. I build LLM-powered multi-agent pipelines and the backend systems around them, and I root-cause why systems misbehave in production. DeerHack 2026 International Champion; 7× hackathon winner.',
   education: [['B.Tech Computer Engineering (AI minor)', 'G.H. Raisoni College of Engineering & Management, Pune', '2023 – 2027', 'CGPA 9.1']],
-  wins: ['DeerHack 2026: International Champion (VajraWatch)', '7 hackathon wins', 'Mentor, Nepal National Hackathon', 'EU-funded mentorship appointee'],
-  skills: [['AI', 'LangGraph · XGBoost · YOLO · RL · LLM agents'], ['Backend', 'FastAPI · Node · BullMQ · Kafka · Neo4j'], ['Front', 'React · TypeScript · three.js'], ['Systems', 'ROS · CUDA · C++ · Unity · Blender']],
+  wins: ['DeerHack 2026: International Champion (VajraWatch)', '6× national hackathon winner (AI, IoT, full-stack)', 'Mentor, Nepal National Hackathon (7 provinces)', 'Mentor on an EU-funded digital-skills program'],
+  skills: [['AI', 'LangGraph multi-agent · tool-calling · guardrails · NVIDIA NIM · Ollama · XGBoost · PyTorch · YOLO'], ['Backend', 'Python · TypeScript · FastAPI · Node · WebSockets · RBAC'], ['Data', 'Postgres · MongoDB · Redis · Cassandra · MySQL'], ['Reliability', 'root-cause debugging · failover tests · CI/CD · Docker · AWS'], ['Systems', 'ROS · CUDA · C++ · Unity · Blender']],
   certs: ['HackerRank: Software Engineer Intern', 'HackerRank: SQL (Advanced)', 'HackerRank: REST API (Intermediate)', 'HackerRank: Python'],
 };

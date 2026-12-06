@@ -1,6 +1,6 @@
 // The three paper pages share this script: each mounts the header, then runs its own motion.
 import { mountNav } from './nav.js';
-import { PROFILE, PROJECTS, RESUME } from './content.js';
+import { PROFILE, PROJECTS, RESUME, EXPERIENCE, MENTORING } from './content.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const page = document.body.dataset.page;
@@ -54,6 +54,23 @@ if (page === 'projects') {
   fromHash(); addEventListener('hashchange', fromHash);
 }
 
+if (page === 'experience') {
+  // roles hang on one thread, newest at the top: the thread draws itself as you scroll and each card swings down off its pin
+  const list = document.getElementById('timeline');
+  list.innerHTML = EXPERIENCE.map((x, i) => `<li class="job" style="--i:${i};--sw:${i % 2 ? -1 : 1}">
+      <span class="pin" aria-hidden="true"></span>
+      <article class="job-card"><header><span class="jb b-${x.type.toLowerCase().replace(/[^a-z]/g, '')}">${esc(x.type)}</span><time>${esc(x.when)}</time></header>
+        <h3>${esc(x.role)}</h3><p class="org">${esc(x.org)} · ${esc(x.where)}</p>
+        <ul class="pts">${x.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+        ${x.stack.length ? `<ul class="stk">${x.stack.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</article></li>`).join('');
+  document.getElementById('mentoring').innerHTML = MENTORING.map((m) => `<li>${esc(m)}</li>`).join('');
+  const jobs = [...list.querySelectorAll('.job')], thread = document.querySelector('.thread i');
+  const tick = () => { const r = list.getBoundingClientRect(), seen = Math.max(0, Math.min(1, (innerHeight * 0.85 - r.top) / r.height));
+    thread.style.transform = `scaleY(${seen})`;
+    for (const j of jobs) if (!j.classList.contains('in') && j.getBoundingClientRect().top < innerHeight * 0.88) j.classList.add('in'); };
+  addEventListener('scroll', tick, { passive: true }); addEventListener('resize', tick); requestAnimationFrame(() => setTimeout(tick, 120));
+}
+
 if (page === 'resume') {
   // the sheet prints itself, section by section, as it scrolls into view
   const R = RESUME, doc = document.getElementById('doc');
@@ -61,7 +78,7 @@ if (page === 'resume') {
   doc.innerHTML = `<header class="doc-top print-in"><div><h1>${esc(PROFILE.name)}</h1><p class="role">${esc(PROFILE.role)}</p></div>
       <div class="contact">${esc(PROFILE.city)}<br><a href="mailto:${esc(PROFILE.email)}">${esc(PROFILE.email)}</a><br><a href="${esc(PROFILE.github)}" target="_blank" rel="noopener">github.com/Arya-Mm</a> · <a href="${esc(PROFILE.linkedin)}" target="_blank" rel="noopener">linkedin.com/in/aryamm</a></div></header>
     ${sec('Summary', `<p style="margin:0">${esc(R.summary)}</p>`)}
-    ${sec('Experience', R.experience.map(([role, org, when, where]) => `<div class="row"><div><b>${esc(role)}</b><br><span>${esc(org)} · ${esc(where)}</span></div><time>${esc(when)}</time></div>`).join(''))}
+    ${sec('Experience', EXPERIENCE.map((x) => `<div class="row"><div><b>${esc(x.role)}</b> <span class="t">${esc(x.type)}</span><br><span>${esc(x.org)} · ${esc(x.where)}</span>${x.points.length > 1 || x.type === 'Contract' || x.type === 'Internship' ? `<ul>${x.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</div><time>${esc(x.when)}</time></div>`).join(''))}
     ${sec('Projects', PROJECTS.slice(0, 6).map((p) => `<div class="row"><div><b>${esc(p.name)}</b>${p.badge ? ` <span>· ${esc(p.badge)}</span>` : ''}<br><span>${esc(p.line)}</span></div><time>${esc(p.stack.slice(0, 2).join(' · '))}</time></div>`).join(''))}
     ${sec('Education', R.education.map(([deg, school, when, note]) => `<div class="row"><div><b>${esc(deg)}</b><br><span>${esc(school)} · ${esc(note)}</span></div><time>${esc(when)}</time></div>`).join(''))}
     ${sec('Recognition', `<ul>${R.wins.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>`)}

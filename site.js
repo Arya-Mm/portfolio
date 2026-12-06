@@ -93,7 +93,7 @@ function driveLight() {
 
 // ---- the sheets: each world's arrives its own way (CSS: .fx-fold, .fx-slide, .fx-flip, .fx-unroll, .fx-stamp, .fx-letter)
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-mountNav({ worlds: WORLDS });
+mountNav({ page: 'journey', onJourney: true });
 const ui = document.getElementById('ui');
 const sheets = WORLDS.map((w, i) => {
   const el = document.createElement('article'); el.className = `sheet fx-${w.fx}`; el.id = w.id; el.dataset.i = i;
@@ -107,7 +107,10 @@ const sheets = WORLDS.map((w, i) => {
   </div><span class="num">${String(i + 1).padStart(2, '0')}</span>`;
   ui.appendChild(el); return el;
 });
-const tabs = [...document.querySelectorAll('#tabs a')];
+const rail = document.createElement('nav'); rail.id = 'rail'; rail.setAttribute('aria-label', 'Worlds');
+rail.innerHTML = WORLDS.map((w, i) => `<a href="#${w.id}"><span>${String(i + 1).padStart(2, '0')}</span><em>${w.tab}</em></a>`).join('');
+document.body.appendChild(rail);
+const tabs = [...rail.querySelectorAll('a')];
 let active = -1;
 function driveUI() {
   const i = Math.round(pS);
