@@ -26,7 +26,7 @@ export const WORLDS = [
     stats: [['95%+', 'detection'], ['80 ms', 'on a Pi'], ['5', 'servo fingers']],
     links: [['Samvad', 'projects.html#samvad'], ['Drone', 'projects.html#drone']] },
   { id: 'structura', tab: 'StructuraAI', kicker: 'Rackathon · winner', fx: 'unroll',
-    title: 'Blueprints in. Build plans out.',
+    title: 'Structural drawings to schedules, risk and buildability.',
     stats: [['Winner', 'Rackathon'], ['Offline', 'local LLM'], ['What-if', 'scheduling']],
     links: [['Details', 'projects.html#structura'], ['Code', GH + 'Goggins']] },
   { id: 'dockclock', tab: 'DockClock', kicker: 'PayPal AI Hackathon', fx: 'stamp',

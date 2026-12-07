@@ -3,7 +3,7 @@ import { paperSheet } from './lib/paperkit-2d.js';
 try { document.documentElement.style.setProperty('--paper', `url(${paperSheet({ size: 384, color: '#ffffff', mottle: 0.035, fibres: 0.7 }).toDataURL()})`); } catch (e) { /* plain colour */ }
 
 // The header every page shares: one row of pages, with the projects gathered in a single fold-out group.
-const WORLD_PROJECTS = [['vajrawatch', 'VajraWatch', 'Flood early warning'], ['robotics', 'Robotics', 'Drone + signing hand'], ['structura', 'StructuraAI', 'Blueprints to plans'], ['dockclock', 'DockClock', 'Agentic payments']];
+const WORLD_PROJECTS = [['vajrawatch', 'VajraWatch', 'Flood early warning'], ['robotics', 'Robotics', 'Drone + signing hand'], ['structura', 'StructuraAI', 'Rackathon winner'], ['dockclock', 'DockClock', 'Agentic payments']];
 export function mountNav({ page = 'journey', onJourney = false } = {}) {
   const top = document.getElementById('top');
   const w = (id) => (onJourney ? `#${id}` : `index.html#${id}`);
