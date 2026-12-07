@@ -135,6 +135,11 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water })
 let rnd = P2.rng(101);
 const between = (a, b) => a + rnd() * (b - a);
 const pick = (a) => a[Math.floor(rnd() * a.length)];
+// print once, stamp many: a generator called with the same arguments hands out one of a few variants it has already
+// cut and printed (the build is mostly printing; a world's fill reuses ~4 prints per kind instead of one per piece)
+const POOLS = new Map();
+const pool = (name, gen, n = 4) => (...args) => { const key = name + JSON.stringify(args); let arr = POOLS.get(key); if (!arr) POOLS.set(key, (arr = []));
+  if (arr.length < n) { const v = gen(...args); arr.push(v); return v; } return arr[Math.floor(rnd() * arr.length)]; };
 const mound = (w, h, lobes = 7, depth = 0.18) => P2.shape.mound(rnd, { w, h, lobes, depth });
 const peak = (w, h, lean = 0.15) => { const p = [[w / 2, 0]]; for (let i = 1; i < 28; i++) { const t = i / 28, x = w / 2 - t * w, k = Math.min(1, Math.abs(x / (w / 2) - lean)); p.push([x, h * (1 - Math.pow(k, 1.7)) * (0.95 + 0.05 * Math.sin(t * 11))]); } p.push([-w / 2, 0]); return p; };
 const base = (c, k = 0.1) => (P) => { P.gradient(sh(c, k), sh(c, -k), 0.45); P.felt(0.45); };
@@ -142,7 +147,7 @@ const label = (g, ink, text, x, y, size, color = '#3b2618', weight = 700) => { g
 const shadeIn = (P, c) => P.innerShade(sh(c, -0.6), { alpha: 0.35, blurPx: 8 });
 
 // broadleaf tree (a crossed card): crown + limbs + leaves in two contrasting accents + fruit/blossom
-function tree({ crown, accents, trunk, fruit = null, h = between(7, 9), lobes = 8 }) {
+function tree0({ crown, accents, trunk, fruit = null, h = between(7, 9), lobes = 8 }) {
   const w = h * between(0.72, 0.84);
   const pts = P2.roughen(P2.fromDrawing((gg) => { D.rect(gg, -w * 0.07, 0, w * 0.14, h * 0.4); D.ell(gg, 0, h * 0.62, w * 0.5, h * 0.38); for (let i = 0; i < lobes; i++) { const a = i / lobes * Math.PI * 2; D.ell(gg, Math.cos(a) * w * 0.36, h * 0.62 + Math.sin(a) * h * 0.26, w * 0.2, h * 0.16); } }, { w: w * 1.15, h: h * 1.05, name: 'tree' }), rnd);
   const paint = (P) => {
@@ -156,7 +161,7 @@ function tree({ crown, accents, trunk, fruit = null, h = between(7, 9), lobes = 
   return [pts, paint];
 }
 // conifer: 4 scalloped tiers laid from the bottom up
-function pine({ leaf, trunk, h = between(7.5, 10), snow = null }) {
+function pine0({ leaf, trunk, h = between(7.5, 10), snow = null }) {
   const w = h * 0.56, tiers = 4;
   const pts = P2.roughen(P2.fromDrawing((gg) => { D.rect(gg, -w * 0.06, 0, w * 0.12, h * 0.2); for (let i = 0; i < tiers; i++) { const y0 = h * (0.12 + i * 0.2), ww = w * (1 - i * 0.2) / 2; D.poly(gg, [[-ww, y0], [ww, y0], [0, y0 + h * 0.36]]); } }, { w: w * 1.05, h: h * 1.1, name: 'pine' }), rnd);
   const paint = (P) => {
@@ -170,24 +175,31 @@ function pine({ leaf, trunk, h = between(7.5, 10), snow = null }) {
   return [pts, paint];
 }
 // a bush as two stacked cards on one hinge: a darker body and a lighter inner card with flowers
-function bush(x, z, { col, flower, flowerB = null, scale = 1, sway = 0.5, res = 1 }) {
+const bushLayers = pool('bush', (col, flower, flowerB) => {
   const w = between(4.5, 6.5), inner = mix(col, '#f0e0b0', 0.35);
   const body = (P) => { base(sh(col, -0.08), 0.1)(P); P.marks('dab', { color: sh(col, -0.3), alpha: 0.45, size: 0.14 }); shadeIn(P, col); };
   const front = (P) => { base(inner, 0.08)(P); P.layer((g) => { for (let i = 0; i < 9; i++) { const a = 0.3 + rnd() * 2.5, L = w * (0.18 + rnd() * 0.12); g.strokeStyle = sh(col, -0.3); g.lineWidth = 0.09; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * L, Math.sin(a) * L * 0.8); g.stroke(); g.fillStyle = i % 2 && flowerB ? flowerB : flower; D.ell(g, Math.cos(a) * L, Math.sin(a) * L * 0.8, 0.22, 0.22); } }, flower, { depth: 0.6 }); shadeIn(P, inner); };
-  const node = layeredCard([{ pts: P2.roughen(mound(w, w * 0.45, 6, 0.2), rnd), paint: body }, { pts: P2.roughen(mound(w * 0.72, w * 0.32, 5, 0.14), rnd), paint: front, z: 0.4 }], H.cardOpts(x, z, scale, null, res));
+  const L = [{ pts: P2.roughen(mound(w, w * 0.45, 6, 0.2), rnd), paint: body }, { pts: P2.roughen(mound(w * 0.72, w * 0.32, 5, 0.14), rnd), paint: front, z: 0.4 }];
+  for (const l of L) l.mat = H.printed(l.pts, l.paint, { res: 0.8 });
+  return { w, L };
+}, 4);
+function bush(x, z, { col, flower, flowerB = null, scale = 1 }) {
+  const { w, L } = bushLayers(col, flower, flowerB), node = new H.THREE.Group();
+  L.forEach((l, i) => { const m = makeCard(l.pts, { paper: H.paper, materials: l.mat, thickness: 0.08, edgeWidth: 0.08 / scale, seed: 3 + i }); m.position.z = l.z ?? 0; node.add(m); });
   return { node, height: w * 0.45 };
 }
-const rock = (c, w = between(3, 4.6)) => [P2.roughen(mound(w, w * 0.55, 4, 0.12), rnd), (P) => { base(c, 0.12)(P);
+const rock0 = (c, w = between(3, 4.6)) => [P2.roughen(mound(w, w * 0.55, 4, 0.12), rnd), (P) => { base(c, 0.12)(P);
   P.layer((g) => { g.beginPath(); g.moveTo(w * 0.05, 0); g.lineTo(w * 0.5, 0); g.lineTo(w * 0.2, w * 0.5); g.closePath(); g.fill(); }, sh(c, -0.18), { lip: 0.6 });
   P.marks('dot', { color: sh(c, 0.4), alpha: 0.4, size: 0.04, density: 0.4 }); shadeIn(P, c); }];
-const tuft = (c, w = 3.2, h = 2.2) => [mound(w, h, 8, 0.42), (P) => { base(c, 0.12)(P); P.marks('tick', { color: sh(c, -0.35), alpha: 0.5, size: 0.08, angle: 0.2 }); shadeIn(P, c); }];
-const flowers = (leaf, a, b) => [P2.roughen(mound(5, 1.8, 11, 0.25), rnd), (P) => { base(leaf, 0.1)(P);
+const tuft0 = (c, w = 3.2, h = 2.2) => [mound(w, h, 8, 0.42), (P) => { base(c, 0.12)(P); P.marks('tick', { color: sh(c, -0.35), alpha: 0.5, size: 0.08, angle: 0.2 }); shadeIn(P, c); }];
+const flowers0 = (leaf, a, b) => [P2.roughen(mound(5, 1.8, 11, 0.25), rnd), (P) => { base(leaf, 0.1)(P);
   P.layer((g) => { for (let i = 0; i < 14; i++) { const x = -2.2 + rnd() * 4.4, y = 0.5 + rnd() * 1.1; g.fillStyle = i % 2 ? a : b; for (let q = 0; q < 5; q++) { const t = q / 5 * 6.283; D.ell(g, x + Math.cos(t) * 0.16, y + Math.sin(t) * 0.16, 0.13, 0.13); } } }, a, { depth: 0.5 }); shadeIn(P, leaf); }];
 // a hill / range made of nested sails: back tallest and darkest, nearer ones lower and lighter
+const tree = pool('tree', tree0, 4), pine = pool('pine', pine0, 4), rock = pool('rock', rock0, 3), tuft = pool('tuft', tuft0, 2), flowers = pool('flowers', flowers0, 3);
 function sails(x, z, { w, h, col, n = 4, crest = '#f2efe6', lean = 0.15, yaw = null }) {
   return H.stack(x, z, Array.from({ length: n }, (_, k) => ({ d: k * 0.6, dx: (k - 1) * w * 0.1,
     pts: P2.roughen(peak(w * (1 - k * 0.1), h * (1 - k * 0.2), lean + (k % 2 ? 0.08 : -0.05)), rnd),
-    paint: (P) => { const c = sh(col, -0.18 + k * 0.12); base(c, 0.1)(P); P.layer((g) => { const { box } = P; g.fillRect(box.x0 - 1, box.y1 - box.h * 0.22, box.w + 2, box.h * 0.3); }, crest, { depth: 0.7, rim: 0.4 }); P.marks('tick', { color: sh(c, -0.35), alpha: 0.3, size: 0.04, angle: 0.8 }); } })), { yaw: yaw ?? (rnd() - 0.5) * 0.2 });
+    paint: (P) => { const c = sh(col, -0.18 + k * 0.12); base(c, 0.1)(P); P.layer((g) => { const { box } = P; g.fillRect(box.x0 - 1, box.y1 - box.h * 0.22, box.w + 2, box.h * 0.3); }, crest, { depth: 0.7, rim: 0.4 }); P.marks('tick', { color: sh(c, -0.35), alpha: 0.3, size: 0.04, angle: 0.8 }); } })), { yaw: yaw ?? (rnd() - 0.5) * 0.2, res: 0.45 });
 }
 // a built front: wall print with windows / door / trim (for prism and box folds)
 const wallPaint = (wall, { windows = '#ffc45a', trim = '#7a4a2a', rows = 1, cols = 2, door = null, band = null, sign = null } = {}) => (P) => {
@@ -218,7 +230,10 @@ const faceYaw = (o) => { if (o.yaw !== undefined && o.yaw !== null) return o.yaw
   if (o.cross === true || o.cross === 'full' || o.cross === 'half' || o.cross === 'half-front') return (rnd() < 0.5 ? -1 : 1) * (0.32 + rnd() * 0.22);
   if (o.cross === 'quarter') return Math.PI / 4 + (rnd() - 0.5) * 0.3;
   return (rnd() - 0.5) * 0.42; };
-const put = (pts, paint, o = {}) => { const h = H.popup(pts, paint, { res: RES, ...o, yaw: faceYaw(o) }); ZONES[ZI].hinges.push(h); if (o.landmark) ZONES[ZI].landmarks.push(h); return h; };
+const STAMP = new Map();
+const stampFor = (pts, paint, o) => { if (!pts || o.node || o.materials || o.unique) return null; const k = o.cross ? 'cross' : 'flat'; let e = STAMP.get(pts); if (!e) STAMP.set(pts, (e = {}));
+  return e[k] ??= H.printed(pts, paint, { res: o.res ?? RES, cross: !!o.cross }); };
+const put = (pts, paint, o = {}) => { const h = H.popup(pts, paint, { res: RES, ...o, yaw: faceYaw(o), materials: o.materials ?? stampFor(pts, paint, o) }); ZONES[ZI].hinges.push(h); if (o.landmark) ZONES[ZI].landmarks.push(h); return h; };
 const putNode = (node, o) => put(null, null, { node, ...o });
 const putStack = (hs, landmark = false) => { ZONES[ZI].hinges.push(...hs); if (landmark) ZONES[ZI].landmarks.push(hs[hs.length - 1]); return hs; };
 const LIFE = { flowers: [], chimneys: [], drones: [], spin: [], movers: [] };
@@ -236,6 +251,7 @@ function group(x, z, makers, size = 1) {
 }
 // the fill of a world: groups where a slow noise is high, clearings where it is low, only in this world's span
 function fill(i, makers, { trees, density = 0.55 }) {
+  density *= 0.85;
   const cx = CX(i), ph = [rnd() * 6, rnd() * 6];
   const lush = (x, z) => 0.5 + 0.28 * Math.sin(x * 0.13 + ph[0]) * Math.sin(z * 0.16 + ph[1]) + 0.18 * Math.sin(x * 0.07 - z * 0.2);
   const placed = [], treeAt = [];

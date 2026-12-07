@@ -171,3 +171,4 @@ body[data-page="experience"] { --world: url('assets/world-dockclock.webp'); }
 .letter .polaroid { right: -60px; top: -80px; width: 176px; transform: rotate(-6deg); }
 .letter h1, .letter .lead { padding-right: 120px; }
 @media (max-width: 700px) { .letter .polaroid { width: 104px; right: -4px; top: -34px; } .letter h1, .letter .lead { padding-right: 56px; } }
+html.embedded body.page { min-height: 100vh; }

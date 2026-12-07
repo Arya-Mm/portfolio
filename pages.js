@@ -4,6 +4,20 @@ import { PROFILE, PROJECTS, RESUME, EXPERIENCE, MENTORING } from './content.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const page = document.body.dataset.page;
+// opened over the journey (index.html keeps its worlds built underneath): links to the journey close this sheet, and links
+// to the other pages swap it, without ever reloading the 3D world
+const EMBED = new URLSearchParams(location.search).has('embed') && window.parent !== window;
+if (EMBED) {
+  document.documentElement.classList.add('embedded');
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]'); if (!a || a.target === '_blank' || e.metaKey || e.ctrlKey) return;
+    const u = new URL(a.getAttribute('href'), location.href); if (u.origin !== location.origin) return;
+    const file = u.pathname.split('/').pop();
+    if (file === '' || file === 'index.html') { e.preventDefault(); parent.postMessage({ type: 'journey', hash: u.hash }, location.origin); }
+    else if (/^(experience|projects|resume|contact)\.html$/.test(file) && file !== location.pathname.split('/').pop()) { e.preventDefault(); parent.postMessage({ type: 'open', href: file + u.hash }, location.origin); }
+  }, true);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) parent.postMessage({ type: 'journey', hash: '' }, location.origin); });
+}
 mountNav({ page });
 // the title's letters fold up one by one
 for (const h of document.querySelectorAll('.page-head h1')) h.innerHTML = [...h.textContent].map((ch, i) => (ch === ' ' ? ' ' : `<span style="--i:${i}">${esc(ch)}</span>`)).join('');
@@ -52,6 +66,7 @@ if (page === 'projects') {
   dlg.addEventListener('click', (e) => { if (e.target === dlg) shut(); });
   const fromHash = () => { const id = location.hash.slice(1); if (id && PROJECTS.some((p) => p.id === id)) setTimeout(() => open(id, document.getElementById('card-' + id)), 500); };
   fromHash(); addEventListener('hashchange', fromHash);
+  addEventListener('message', (e) => { if (e.origin === location.origin && e.data?.type === 'hash') { location.hash = e.data.hash; } });
 }
 
 if (page === 'experience') {

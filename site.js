@@ -136,6 +136,44 @@ addEventListener('keydown', (e) => { if (e.target.closest('input,textarea')) ret
 scroller.focus({ preventScroll: true });
 fromScroll();
 if (CAPTURE) document.body.classList.add('capture');
+// ---- the other pages open over the journey (a sheet that slides up), so the worlds stay built: no second preload --
+const PAGE_RE = /(^|\/)(experience|projects|resume|contact)\.html$/;
+const view = document.createElement('div'); view.id = 'sheetview'; view.setAttribute('aria-hidden', 'true');
+view.innerHTML = '<iframe title="Page" loading="eager"></iframe>'; document.body.appendChild(view);
+const frame = view.querySelector('iframe');
+const pageURL = (href) => { const u = new URL(href, location.href); u.searchParams.set('embed', '1'); return u; };
+function openPage(href, push = true) {
+  const u = pageURL(href);
+  if (frame.dataset.src !== u.pathname + u.search) { frame.src = u.pathname + u.search + u.hash; frame.dataset.src = u.pathname + u.search; }
+  else if (u.hash) frame.contentWindow?.postMessage({ type: 'hash', hash: u.hash }, location.origin);
+  view.classList.add('open'); view.setAttribute('aria-hidden', 'false'); document.body.classList.add('paged');
+  if (push) { const clean = new URL(href, location.href); history.pushState({ page: clean.pathname.split('/').pop() + clean.hash }, '', clean.pathname.split('/').pop() + clean.hash); }
+}
+function closePage(push = true, hash = '') {
+  if (!view.classList.contains('open')) { if (hash) jump(hash); return; }
+  view.classList.remove('open'); view.setAttribute('aria-hidden', 'true'); document.body.classList.remove('paged');
+  if (push) history.pushState({ page: null }, '', 'index.html' + hash);
+  if (hash) jump(hash);
+  scroller.focus({ preventScroll: true });
+}
+const jump = (hash) => { const i = WORLDS.findIndex((w) => `#${w.id}` === hash); if (i >= 0) goTo(i); };
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href]'); if (!a || a.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const raw = a.getAttribute('href');
+  if (raw.startsWith('#')) { if (view.classList.contains('open')) { e.preventDefault(); e.stopPropagation(); closePage(true, raw); } return; }
+  const u = new URL(raw, location.href);
+  if (u.origin !== location.origin) return;
+  if (PAGE_RE.test(u.pathname)) { e.preventDefault(); openPage(u.pathname.split('/').pop() + u.hash); return; }
+  // a world link (Journey, VajraWatch…) while a sheet is open: put the sheet away and travel there
+  if (view.classList.contains('open') && /(^|\/)(index\.html)?$/.test(u.pathname)) { e.preventDefault(); e.stopPropagation(); closePage(true, u.hash); }
+}, true);
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || !e.data) return;
+  if (e.data.type === 'journey') closePage(true, e.data.hash || '');
+  if (e.data.type === 'open') openPage(e.data.href);
+});
+addEventListener('popstate', (e) => { const pg = e.state?.page; if (pg) openPage(pg, false); else closePage(false); });
+history.replaceState({ page: null }, '', location.pathname.split('/').pop() + location.search + location.hash);
 window.__site = { setP: (v) => { FIXED = v; pT = pS = v; } };   // review captures: hold the camera on a world
 
 H.start();
